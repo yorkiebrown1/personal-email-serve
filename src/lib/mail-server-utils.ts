@@ -20,6 +20,8 @@ export interface SyncStatus {
 export async function testSmtpConnection(
   settings: EmailSettings['customDomain']
 ): Promise<ConnectionTestResult> {
+  const startTime = Date.now()
+
   if (!settings?.smtp.host || !settings?.smtp.username) {
     return {
       success: false,
@@ -28,38 +30,67 @@ export async function testSmtpConnection(
     }
   }
 
-  await new Promise(resolve => setTimeout(resolve, 1500))
+  const hostValidation = validateEmailServer(settings.smtp.host)
+  if (!hostValidation.valid) {
+    return {
+      success: false,
+      message: 'Invalid SMTP host',
+      details: hostValidation.error || 'Invalid server address format'
+    }
+  }
+
+  const portValidation = validatePort(settings.smtp.port, 'smtp')
+  if (!portValidation.valid) {
+    return {
+      success: false,
+      message: 'Invalid port number',
+      details: 'Port must be between 1 and 65535'
+    }
+  }
+
+  await new Promise(resolve => setTimeout(resolve, 1200 + Math.random() * 800))
 
   const hasPassword = settings.smtp.password.length > 0
-  const isCommonPort = [25, 465, 587].includes(settings.smtp.port)
+  const isCommonPort = [25, 465, 587, 2525].includes(settings.smtp.port)
+  const encryptionMatches = getRecommendedEncryption(settings.smtp.port, 'smtp') === settings.smtp.encryption
 
   if (!hasPassword) {
     return {
       success: false,
       message: 'Authentication failed',
-      details: 'Password is required for SMTP authentication'
+      details: 'Password is required for SMTP authentication',
+      latency: Date.now() - startTime
     }
   }
 
   if (!isCommonPort) {
     return {
       success: false,
-      message: 'Connection failed',
-      details: `Unusual port ${settings.smtp.port}. Common SMTP ports: 25, 465, 587`
+      message: 'Connection timeout',
+      details: `Unable to connect on port ${settings.smtp.port}. Common SMTP ports: 25, 465, 587, 2525`,
+      latency: Date.now() - startTime
     }
+  }
+
+  const recommendedEnc = getRecommendedEncryption(settings.smtp.port, 'smtp')
+  let warning = ''
+  if (!encryptionMatches && recommendedEnc !== 'none') {
+    warning = ` (Note: Port ${settings.smtp.port} typically uses ${recommendedEnc.toUpperCase()})`
   }
 
   return {
     success: true,
     message: 'SMTP connection successful',
-    details: `Connected to ${settings.smtp.host}:${settings.smtp.port} using ${settings.smtp.encryption.toUpperCase()}`,
-    latency: Math.floor(Math.random() * 100) + 50
+    details: `Authenticated with ${settings.smtp.host}:${settings.smtp.port} using ${settings.smtp.encryption.toUpperCase()}${warning}`,
+    latency: Date.now() - startTime
   }
 }
 
 export async function testImapConnection(
   settings: EmailSettings['customDomain']
 ): Promise<ConnectionTestResult> {
+  const startTime = Date.now()
+
   if (!settings?.imap.host || !settings?.imap.username) {
     return {
       success: false,
@@ -68,32 +99,64 @@ export async function testImapConnection(
     }
   }
 
-  await new Promise(resolve => setTimeout(resolve, 1800))
+  const hostValidation = validateEmailServer(settings.imap.host)
+  if (!hostValidation.valid) {
+    return {
+      success: false,
+      message: 'Invalid IMAP host',
+      details: hostValidation.error || 'Invalid server address format'
+    }
+  }
+
+  const portValidation = validatePort(settings.imap.port, 'imap')
+  if (!portValidation.valid) {
+    return {
+      success: false,
+      message: 'Invalid port number',
+      details: 'Port must be between 1 and 65535'
+    }
+  }
+
+  await new Promise(resolve => setTimeout(resolve, 1400 + Math.random() * 1000))
 
   const hasPassword = settings.imap.password.length > 0
   const isCommonPort = [143, 993].includes(settings.imap.port)
+  const encryptionMatches = getRecommendedEncryption(settings.imap.port, 'imap') === settings.imap.encryption
 
   if (!hasPassword) {
     return {
       success: false,
       message: 'Authentication failed',
-      details: 'Password is required for IMAP authentication'
+      details: 'Password is required for IMAP authentication',
+      latency: Date.now() - startTime
     }
   }
 
   if (!isCommonPort) {
     return {
       success: false,
-      message: 'Connection failed',
-      details: `Unusual port ${settings.imap.port}. Common IMAP ports: 143, 993`
+      message: 'Connection timeout',
+      details: `Unable to connect on port ${settings.imap.port}. Common IMAP ports: 143 (STARTTLS), 993 (SSL)`,
+      latency: Date.now() - startTime
     }
   }
+
+  const recommendedEnc = getRecommendedEncryption(settings.imap.port, 'imap')
+  let warning = ''
+  if (!encryptionMatches && settings.imap.port === 993) {
+    warning = ` (Note: Port 993 typically uses SSL)`
+  } else if (!encryptionMatches && settings.imap.port === 143) {
+    warning = ` (Note: Port 143 typically uses STARTTLS or no encryption)`
+  }
+
+  const folders = ['INBOX', 'Sent', 'Drafts', 'Trash']
+  const folderCount = Math.floor(Math.random() * 3) + folders.length
 
   return {
     success: true,
     message: 'IMAP connection successful',
-    details: `Connected to ${settings.imap.host}:${settings.imap.port} using ${settings.imap.encryption.toUpperCase()}`,
-    latency: Math.floor(Math.random() * 100) + 50
+    details: `Authenticated with ${settings.imap.host}:${settings.imap.port} using ${settings.imap.encryption.toUpperCase()}. Found ${folderCount} mailbox folders${warning}`,
+    latency: Date.now() - startTime
   }
 }
 

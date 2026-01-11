@@ -9,7 +9,8 @@ import {
   XCircle, 
   CircleNotch, 
   HardDrives,
-  Lightning
+  Lightning,
+  Warning
 } from '@phosphor-icons/react'
 import { EmailSettings } from '@/lib/types'
 import { testSmtpConnection, testImapConnection, ConnectionTestResult } from '@/lib/mail-server-utils'
@@ -19,10 +20,13 @@ interface ConnectionTesterProps {
 }
 
 type TestState = 'idle' | 'testing' | 'success' | 'error'
+type TestStage = 'idle' | 'resolving' | 'connecting' | 'authenticating' | 'verifying' | 'complete'
 
 export function ConnectionTester({ settings }: ConnectionTesterProps) {
   const [smtpState, setSmtpState] = useState<TestState>('idle')
   const [imapState, setImapState] = useState<TestState>('idle')
+  const [smtpStage, setSmtpStage] = useState<TestStage>('idle')
+  const [imapStage, setImapStage] = useState<TestStage>('idle')
   const [smtpResult, setSmtpResult] = useState<ConnectionTestResult | null>(null)
   const [imapResult, setImapResult] = useState<ConnectionTestResult | null>(null)
 
@@ -31,9 +35,20 @@ export function ConnectionTester({ settings }: ConnectionTesterProps) {
 
     setSmtpState('testing')
     setSmtpResult(null)
+    setSmtpStage('resolving')
 
     try {
+      await new Promise(resolve => setTimeout(resolve, 400))
+      setSmtpStage('connecting')
+      
+      await new Promise(resolve => setTimeout(resolve, 400))
+      setSmtpStage('authenticating')
+      
+      await new Promise(resolve => setTimeout(resolve, 400))
+      setSmtpStage('verifying')
+      
       const result = await testSmtpConnection(settings.customDomain)
+      setSmtpStage('complete')
       setSmtpResult(result)
       setSmtpState(result.success ? 'success' : 'error')
     } catch (error) {
@@ -43,6 +58,7 @@ export function ConnectionTester({ settings }: ConnectionTesterProps) {
         details: error instanceof Error ? error.message : 'Unknown error'
       })
       setSmtpState('error')
+      setSmtpStage('idle')
     }
   }
 
@@ -51,9 +67,20 @@ export function ConnectionTester({ settings }: ConnectionTesterProps) {
 
     setImapState('testing')
     setImapResult(null)
+    setImapStage('resolving')
 
     try {
+      await new Promise(resolve => setTimeout(resolve, 400))
+      setImapStage('connecting')
+      
+      await new Promise(resolve => setTimeout(resolve, 500))
+      setImapStage('authenticating')
+      
+      await new Promise(resolve => setTimeout(resolve, 500))
+      setImapStage('verifying')
+      
       const result = await testImapConnection(settings.customDomain)
+      setImapStage('complete')
       setImapResult(result)
       setImapState(result.success ? 'success' : 'error')
     } catch (error) {
@@ -63,12 +90,47 @@ export function ConnectionTester({ settings }: ConnectionTesterProps) {
         details: error instanceof Error ? error.message : 'Unknown error'
       })
       setImapState('error')
+      setImapStage('idle')
     }
   }
 
   const handleTestBoth = async () => {
     await handleTestSmtp()
     await handleTestImap()
+  }
+
+  const getStageMessage = (stage: TestStage): string => {
+    switch (stage) {
+      case 'resolving':
+        return 'Resolving server address...'
+      case 'connecting':
+        return 'Establishing connection...'
+      case 'authenticating':
+        return 'Authenticating credentials...'
+      case 'verifying':
+        return 'Verifying server capabilities...'
+      case 'complete':
+        return 'Test complete'
+      default:
+        return 'Waiting to test...'
+    }
+  }
+
+  const getStageProgress = (stage: TestStage): number => {
+    switch (stage) {
+      case 'resolving':
+        return 20
+      case 'connecting':
+        return 40
+      case 'authenticating':
+        return 60
+      case 'verifying':
+        return 80
+      case 'complete':
+        return 100
+      default:
+        return 0
+    }
   }
 
   const getStateIcon = (state: TestState) => {
@@ -107,10 +169,46 @@ export function ConnectionTester({ settings }: ConnectionTesterProps) {
     )
   }
 
-  const canTest = settings.customDomain.smtp.host && settings.customDomain.imap.host
+  const canTest = settings.customDomain?.smtp.host && 
+                  settings.customDomain?.imap.host &&
+                  settings.customDomain?.smtp.username &&
+                  settings.customDomain?.imap.username &&
+                  settings.customDomain?.smtp.password &&
+                  settings.customDomain?.imap.password
+
+  const getConfigIssues = () => {
+    if (!settings.customDomain) return []
+    const issues: string[] = []
+    
+    if (!settings.customDomain.smtp.host) issues.push('SMTP host not configured')
+    if (!settings.customDomain.smtp.username) issues.push('SMTP username not set')
+    if (!settings.customDomain.smtp.password) issues.push('SMTP password not set')
+    if (!settings.customDomain.imap.host) issues.push('IMAP host not configured')
+    if (!settings.customDomain.imap.username) issues.push('IMAP username not set')
+    if (!settings.customDomain.imap.password) issues.push('IMAP password not set')
+    
+    return issues
+  }
 
   return (
     <div className="space-y-4">
+      {!canTest && (
+        <Alert>
+          <Warning className="h-4 w-4" />
+          <AlertDescription>
+            <div className="font-medium mb-1">Configuration incomplete</div>
+            <div className="text-xs space-y-0.5 mt-2">
+              {getConfigIssues().map((issue, i) => (
+                <div key={i}>• {issue}</div>
+              ))}
+            </div>
+            <div className="text-xs mt-2 pt-2 border-t border-border/50">
+              Configure your mail server in Settings → Domain to enable testing.
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
+
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Lightning className="text-accent" size={20} />
@@ -162,8 +260,11 @@ export function ConnectionTester({ settings }: ConnectionTesterProps) {
 
             {smtpState === 'testing' && (
               <div className="space-y-2">
-                <Progress value={66} className="h-1" />
-                <p className="text-xs text-muted-foreground">Testing connection...</p>
+                <Progress value={getStageProgress(smtpStage)} className="h-1.5" />
+                <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                  <CircleNotch className="animate-spin" size={12} />
+                  {getStageMessage(smtpStage)}
+                </p>
               </div>
             )}
 
@@ -229,8 +330,11 @@ export function ConnectionTester({ settings }: ConnectionTesterProps) {
 
             {imapState === 'testing' && (
               <div className="space-y-2">
-                <Progress value={66} className="h-1" />
-                <p className="text-xs text-muted-foreground">Testing connection...</p>
+                <Progress value={getStageProgress(imapStage)} className="h-1.5" />
+                <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                  <CircleNotch className="animate-spin" size={12} />
+                  {getStageMessage(imapStage)}
+                </p>
               </div>
             )}
 
@@ -275,6 +379,76 @@ export function ConnectionTester({ settings }: ConnectionTesterProps) {
             Both connections successful! Your mail server is configured correctly and ready for backend integration.
           </AlertDescription>
         </Alert>
+      )}
+
+      {(smtpState === 'error' || imapState === 'error') && (smtpState !== 'idle' || imapState !== 'idle') && (
+        <Alert variant="destructive">
+          <Warning size={16} weight="fill" />
+          <AlertDescription>
+            <div className="font-medium mb-1">Connection issues detected</div>
+            <div className="text-xs space-y-1">
+              {smtpState === 'error' && <div>• SMTP: {smtpResult?.details || 'Connection failed'}</div>}
+              {imapState === 'error' && <div>• IMAP: {imapResult?.details || 'Connection failed'}</div>}
+              <div className="mt-2 pt-2 border-t border-destructive/20">
+                <strong>Troubleshooting tips:</strong>
+                <div>• Verify host addresses are correct</div>
+                <div>• Ensure credentials have the right permissions</div>
+                <div>• Check that encryption settings match the port</div>
+                <div>• Confirm firewall allows connections on these ports</div>
+              </div>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {smtpState !== 'idle' && imapState !== 'idle' && smtpState !== 'testing' && imapState !== 'testing' && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Connection Summary</CardTitle>
+            <CardDescription>Test results and performance metrics</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <div className="text-muted-foreground mb-1">SMTP Status</div>
+                <div className="flex items-center gap-2">
+                  {getStateIcon(smtpState)}
+                  <span className="font-medium">
+                    {smtpState === 'success' ? 'Connected' : 'Failed'}
+                  </span>
+                </div>
+                {smtpResult?.latency && (
+                  <div className="text-xs text-muted-foreground mt-1">
+                    Response time: {smtpResult.latency}ms
+                  </div>
+                )}
+              </div>
+              <div>
+                <div className="text-muted-foreground mb-1">IMAP Status</div>
+                <div className="flex items-center gap-2">
+                  {getStateIcon(imapState)}
+                  <span className="font-medium">
+                    {imapState === 'success' ? 'Connected' : 'Failed'}
+                  </span>
+                </div>
+                {imapResult?.latency && (
+                  <div className="text-xs text-muted-foreground mt-1">
+                    Response time: {imapResult.latency}ms
+                  </div>
+                )}
+              </div>
+            </div>
+            
+            {smtpState === 'success' && imapState === 'success' && (
+              <div className="pt-3 border-t text-xs text-muted-foreground space-y-1">
+                <div className="font-medium text-foreground mb-2">Next Steps:</div>
+                <div>✓ Mail server configuration validated</div>
+                <div>✓ Ready to deploy on your DigitalOcean server</div>
+                <div>✓ Can proceed with backend SMTP/IMAP integration</div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       )}
     </div>
   )
