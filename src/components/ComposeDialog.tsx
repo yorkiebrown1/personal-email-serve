@@ -5,10 +5,14 @@ import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import { PaperPlaneRight, X, Paperclip, Globe } from '@phosphor-icons/react'
+import { Calendar } from '@/components/ui/calendar'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { PaperPlaneRight, X, Paperclip, Globe, Clock, CalendarBlank } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { UndoSendToast } from '@/components/UndoSendToast'
-import { EmailSettings } from '@/lib/types'
+import { EmailSettings, ScheduledEmail } from '@/lib/types'
+import { format } from 'date-fns'
 
 interface ComposeDialogProps {
   open: boolean
@@ -20,15 +24,34 @@ interface ComposeDialogProps {
     subject: string
     body: string
   }) => void
+  onSchedule?: (email: {
+    to: string[]
+    cc: string[]
+    bcc: string[]
+    subject: string
+    body: string
+    scheduledFor: number
+    timezone: string
+  }) => void
   undoSendDelay?: number
   replyTo?: {
     to: string
     subject: string
   }
   settings?: EmailSettings
+  editingScheduled?: ScheduledEmail
 }
 
-export function ComposeDialog({ open, onClose, onSend, undoSendDelay = 10, replyTo, settings }: ComposeDialogProps) {
+export function ComposeDialog({ 
+  open, 
+  onClose, 
+  onSend, 
+  onSchedule,
+  undoSendDelay = 10, 
+  replyTo, 
+  settings,
+  editingScheduled 
+}: ComposeDialogProps) {
   const [to, setTo] = useState('')
   const [cc, setCc] = useState('')
   const [bcc, setBcc] = useState('')
@@ -36,6 +59,10 @@ export function ComposeDialog({ open, onClose, onSend, undoSendDelay = 10, reply
   const [body, setBody] = useState('')
   const [showCc, setShowCc] = useState(false)
   const [showBcc, setShowBcc] = useState(false)
+  const [showSchedule, setShowSchedule] = useState(false)
+  const [scheduledDate, setScheduledDate] = useState<Date | undefined>()
+  const [scheduledTime, setScheduledTime] = useState('09:00')
+  const [timezone, setTimezone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone)
   const undoToastIdRef = useRef<string | number | undefined>(undefined)
 
   useEffect(() => {
@@ -44,6 +71,21 @@ export function ComposeDialog({ open, onClose, onSend, undoSendDelay = 10, reply
       setSubject(replyTo.subject.startsWith('Re:') ? replyTo.subject : `Re: ${replyTo.subject}`)
     }
   }, [replyTo])
+
+  useEffect(() => {
+    if (editingScheduled) {
+      setTo(editingScheduled.to.join(', '))
+      setCc(editingScheduled.cc?.join(', ') || '')
+      setBcc(editingScheduled.bcc?.join(', ') || '')
+      setSubject(editingScheduled.subject)
+      setBody(editingScheduled.body)
+      setShowSchedule(true)
+      const date = new Date(editingScheduled.scheduledFor)
+      setScheduledDate(date)
+      setScheduledTime(format(date, 'HH:mm'))
+      setTimezone(editingScheduled.timezone)
+    }
+  }, [editingScheduled])
 
   const handleSend = () => {
     if (!to.trim()) {
@@ -71,6 +113,8 @@ export function ComposeDialog({ open, onClose, onSend, undoSendDelay = 10, reply
     setBody('')
     setShowCc(false)
     setShowBcc(false)
+    setShowSchedule(false)
+    setScheduledDate(undefined)
     onClose()
 
     let cancelled = false
@@ -98,6 +142,58 @@ export function ComposeDialog({ open, onClose, onSend, undoSendDelay = 10, reply
         position: 'bottom-center'
       }
     )
+  }
+
+  const handleSchedule = () => {
+    if (!to.trim()) {
+      toast.error('Please add at least one recipient')
+      return
+    }
+
+    if (!subject.trim()) {
+      toast.error('Please add a subject')
+      return
+    }
+
+    if (!scheduledDate || !scheduledTime) {
+      toast.error('Please select a date and time')
+      return
+    }
+
+    const [hours, minutes] = scheduledTime.split(':').map(Number)
+    const scheduledDateTime = new Date(scheduledDate)
+    scheduledDateTime.setHours(hours, minutes, 0, 0)
+
+    if (scheduledDateTime.getTime() <= Date.now()) {
+      toast.error('Scheduled time must be in the future')
+      return
+    }
+
+    const emailData = {
+      to: to.split(',').map((e) => e.trim()).filter(Boolean),
+      cc: cc.split(',').map((e) => e.trim()).filter(Boolean),
+      bcc: bcc.split(',').map((e) => e.trim()).filter(Boolean),
+      subject: subject.trim(),
+      body: body.trim(),
+      scheduledFor: scheduledDateTime.getTime(),
+      timezone
+    }
+
+    if (onSchedule) {
+      onSchedule(emailData)
+      toast.success(`Email scheduled for ${format(scheduledDateTime, 'PPp')}`)
+    }
+
+    setTo('')
+    setCc('')
+    setBcc('')
+    setSubject('')
+    setBody('')
+    setShowCc(false)
+    setShowBcc(false)
+    setShowSchedule(false)
+    setScheduledDate(undefined)
+    onClose()
   }
 
   const handleClose = () => {
@@ -220,6 +316,68 @@ export function ComposeDialog({ open, onClose, onSend, undoSendDelay = 10, reply
             />
           </div>
 
+          {showSchedule && (
+            <div className="border rounded-lg p-4 space-y-3 bg-muted/50">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4" />
+                <span className="text-sm font-medium">Schedule Send</span>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label className="text-xs">Date</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" className="w-full justify-start text-left font-normal">
+                        <CalendarBlank className="mr-2 h-4 w-4" />
+                        {scheduledDate ? format(scheduledDate, 'PP') : 'Pick a date'}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <Calendar
+                        mode="single"
+                        selected={scheduledDate}
+                        onSelect={setScheduledDate}
+                        disabled={(date) => date < new Date()}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-xs">Time</Label>
+                  <Input
+                    type="time"
+                    value={scheduledTime}
+                    onChange={(e) => setScheduledTime(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-xs">Timezone</Label>
+                <Select value={timezone} onValueChange={setTimezone}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="America/New_York">Eastern Time (ET)</SelectItem>
+                    <SelectItem value="America/Chicago">Central Time (CT)</SelectItem>
+                    <SelectItem value="America/Denver">Mountain Time (MT)</SelectItem>
+                    <SelectItem value="America/Los_Angeles">Pacific Time (PT)</SelectItem>
+                    <SelectItem value="Europe/London">London (GMT)</SelectItem>
+                    <SelectItem value="Europe/Paris">Paris (CET)</SelectItem>
+                    <SelectItem value="Asia/Tokyo">Tokyo (JST)</SelectItem>
+                    <SelectItem value={Intl.DateTimeFormat().resolvedOptions().timeZone}>
+                      System Default ({Intl.DateTimeFormat().resolvedOptions().timeZone})
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
+
           <div>
             <Textarea
               id="body"
@@ -235,12 +393,25 @@ export function ComposeDialog({ open, onClose, onSend, undoSendDelay = 10, reply
               <Button variant="outline" size="icon">
                 <Paperclip size={18} />
               </Button>
+              <Button 
+                variant={showSchedule ? "default" : "outline"}
+                size="icon"
+                onClick={() => setShowSchedule(!showSchedule)}
+              >
+                <Clock size={18} />
+              </Button>
             </div>
 
             <div className="flex gap-2">
               <Button variant="outline" onClick={handleClose}>
                 Discard
               </Button>
+              {showSchedule && onSchedule && (
+                <Button onClick={handleSchedule} className="gap-2 bg-blue-600 hover:bg-blue-700">
+                  <Clock size={18} />
+                  Schedule
+                </Button>
+              )}
               <Button onClick={handleSend} className="gap-2 bg-accent hover:bg-accent/90">
                 <PaperPlaneRight size={18} weight="fill" />
                 Send
