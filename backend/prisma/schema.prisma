@@ -1,0 +1,201 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            Int       @id @default(autoincrement())
+  email         String    @unique
+  passwordHash  String
+  name          String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  emails        Email[]
+  labels        Label[]
+  filters       Filter[]
+  settings      Settings?
+  mailAccounts  MailAccount[]
+  vacationReplies VacationReply[]
+  
+  @@map("users")
+}
+
+model Email {
+  id              Int       @id @default(autoincrement())
+  userId          Int
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  messageId       String    @unique
+  threadId        String?
+  inReplyTo       String?
+  references      String?   @db.Text
+  from            Json      // {name: string, email: string}
+  to              Json      // string[]
+  cc              Json?     // string[]
+  bcc             Json?     // string[]
+  subject         String
+  body            String    @db.Text
+  snippet         String?
+  timestamp       DateTime
+  
+  read            Boolean   @default(false)
+  starred         Boolean   @default(false)
+  important       Boolean   @default(false)
+  folder          String    @default("inbox")
+  
+  hasAttachments  Boolean   @default(false)
+  attachments     Json?     // Attachment[]
+  
+  aiCategory      String?
+  aiConfidence    Float?
+  
+  labels          EmailLabel[]
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  @@index([userId, folder])
+  @@index([userId, timestamp])
+  @@index([userId, read])
+  @@index([threadId])
+  @@map("emails")
+}
+
+model Label {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  name        String
+  color       String
+  isSmart     Boolean   @default(false)
+  description String?
+  
+  emails      EmailLabel[]
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@unique([userId, name])
+  @@map("labels")
+}
+
+model EmailLabel {
+  emailId     Int
+  email       Email     @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  labelId     Int
+  label       Label     @relation(fields: [labelId], references: [id], onDelete: Cascade)
+  
+  @@id([emailId, labelId])
+  @@map("email_labels")
+}
+
+model Filter {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  name        String
+  enabled     Boolean   @default(true)
+  conditions  Json      // FilterCondition[]
+  matchAll    Boolean   @default(true)
+  actions     Json      // FilterAction[]
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@map("filters")
+}
+
+model Settings {
+  id              Int       @id @default(autoincrement())
+  userId          Int       @unique
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  displayDensity  String    @default("comfortable")
+  conversationView Boolean  @default(true)
+  readingPane     Boolean   @default(false)
+  emailsPerPage   Int       @default(50)
+  autoAdvance     String    @default("archive")
+  signature       String?   @db.Text
+  undoSendDelay   Int       @default(10)
+  
+  vacationResponder Json?   // VacationResponder config: { enabled, startDate, endDate, message }
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  @@map("settings")
+}
+
+model MailAccount {
+  id              Int       @id @default(autoincrement())
+  userId          Int
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  domain          String
+  displayName     String?
+  
+  smtpHost        String
+  smtpPort        Int
+  smtpUsername    String
+  smtpPasswordEnc String    // Encrypted password
+  smtpEncryption  String
+  smtpAuthMethod  String    @default("basic")
+  
+  imapHost        String
+  imapPort        Int
+  imapUsername    String
+  imapPasswordEnc String    // Encrypted password
+  imapEncryption  String
+  
+  enabled         Boolean   @default(true)
+  lastSync        DateTime?
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  @@map("mail_accounts")
+}
+
+model SyncLog {
+  id            Int       @id @default(autoincrement())
+  accountId     Int
+  status        String    // success, error
+  emailsSynced  Int       @default(0)
+  errorMessage  String?   @db.Text
+  syncedAt      DateTime  @default(now())
+  
+  @@index([accountId, syncedAt])
+  @@map("sync_logs")
+}
+
+model Attachment {
+  id          Int       @id @default(autoincrement())
+  emailId     String
+  filename    String
+  mimeType    String
+  size        Int
+  path        String
+  createdAt   DateTime  @default(now())
+  
+  @@index([emailId])
+  @@map("attachments")
+}
+
+model VacationReply {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  senderEmail String
+  repliedAt   DateTime  @default(now())
+  
+  @@unique([userId, senderEmail])
+  @@index([userId, repliedAt])
+  @@map("vacation_replies")
+}
