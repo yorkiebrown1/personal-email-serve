@@ -1,34 +1,34 @@
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
-import { ArrowCounterClockwise } from '@phosphor-icons/react'
+interface UndoSendToastProps {
 
 interface UndoSendToastProps {
   duration: number
   onUndo: () => void
   onComplete: () => void
-}
+ 
 
-export function UndoSendToast({ duration, onUndo, onComplete }: UndoSendToastProps) {
-  const [timeLeft, setTimeLeft] = useState(duration)
-
-  useEffect(() => {
-    if (timeLeft <= 0) {
-      onComplete()
-      return
-    }
-
-    const timer = setInterval(() => {
       setTimeLeft((prev) => {
-        if (prev <= 1) {
           clearInterval(timer)
-          return 0
-        }
-        return prev - 1
-      })
-    }, 1000)
 
-    return () => clearInterval(timer)
-  }, [timeLeft, onComplete])
+      })
+
+  }, [timeLeft, on
+  const hand
+  }
+
+      <div className="flex flex-col g
+      setTimeLeft((prev) => {
+        </div>
+          clearInterval(timer)
+        size="sm"
+        c
+        <ArrowCounterCl
+      })
+  )
+
+
+
 
   const handleUndo = () => {
     onUndo()
