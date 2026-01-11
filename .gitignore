@@ -32,3 +32,10 @@ pids
 .devcontainer/
 
 .spark-workbench-id
+
+# Backend artifacts
+backend/node_modules
+backend/dist
+backend/uploads
+backend/logs
+backend/.env

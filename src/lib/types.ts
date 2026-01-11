@@ -89,8 +89,8 @@ export interface FilterCondition {
 }
 
 export interface FilterAction {
-  type: 'markAsRead' | 'star' | 'archive' | 'delete' | 'addLabel' | 'markAsImportant' | 'moveToFolder'
-  value?: string
+  type: 'markAsRead' | 'star' | 'archive' | 'delete' | 'addLabel' | 'markAsImportant' | 'moveToFolder' | 'forward'
+  value?: string // labelId for addLabel, folder name for moveToFolder, email address for forward
 }
 
 export interface EmailFilter {
@@ -100,6 +100,7 @@ export interface EmailFilter {
   conditions: FilterCondition[]
   matchAll: boolean
   actions: FilterAction[]
+  priority: number // Higher number = higher priority
   createdAt: number
   lastModified: number
 }
@@ -121,4 +122,48 @@ export interface AICategorization {
   confidence: number
   suggestedLabels: string[]
   reasoning?: string
+}
+
+export interface ScheduledEmail {
+  id: string
+  to: string[]
+  cc?: string[]
+  bcc?: string[]
+  subject: string
+  body: string
+  scheduledFor: number // timestamp
+  timezone: string
+  createdAt: number
+  status: 'pending' | 'sent' | 'cancelled' | 'failed'
+  attachments?: Attachment[]
+}
+
+export interface SavedSearch {
+  id: string
+  name: string
+  query: string
+  filters: {
+    dateFrom?: number
+    dateTo?: number
+    hasAttachments?: boolean
+    from?: string
+    to?: string
+    folder?: string
+    isRead?: boolean
+    isStarred?: boolean
+  }
+  createdAt: number
+  lastUsed: number
+}
+
+export interface SearchFilters {
+  dateFrom?: number
+  dateTo?: number
+  hasAttachments?: boolean
+  from?: string
+  to?: string
+  folder?: string
+  isRead?: boolean
+  isStarred?: boolean
+  query?: string
 }

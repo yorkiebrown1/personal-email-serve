@@ -1,0 +1,354 @@
+import express, { Request, Response } from 'express';
+import { authenticateToken, AuthRequest } from '../middleware/auth';
+import { ThreadingService } from '../services/ThreadingService';
+import prisma from '../config/database';
+import { logger } from '../utils/logger';
+
+const router = express.Router();
+
+/**
+ * GET /api/emails/threads
+ * Get all email threads for the authenticated user
+ */
+router.get(
+  '/threads',
+  authenticateToken,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const userId = req.userId!;
+      const folder = (req.query.folder as string) || 'inbox';
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 50;
+
+      const result = await ThreadingService.getThreads(userId, folder, page, limit);
+
+      res.json(result);
+    } catch (error) {
+      logger.error('Get threads error:', error);
+      res.status(500).json({ error: 'Failed to get threads' });
+    }
+  }
+);
+
+/**
+ * GET /api/emails/threads/:threadId
+ * Get a specific thread with all its emails
+ */
+router.get(
+  '/threads/:threadId',
+  authenticateToken,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const userId = req.userId!;
+      const threadId = req.params.threadId;
+
+      const thread = await ThreadingService.getThreadById(userId, threadId);
+
+      if (!thread) {
+        return res.status(404).json({ error: 'Thread not found' });
+      }
+
+      res.json(thread);
+    } catch (error) {
+      logger.error('Get thread error:', error);
+      res.status(500).json({ error: 'Failed to get thread' });
+    }
+  }
+);
+
+/**
+ * GET /api/emails
+ * Get all emails for the authenticated user
+ */
+router.get(
+  '/',
+  authenticateToken,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const userId = req.userId!;
+      const folder = (req.query.folder as string) || 'inbox';
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 50;
+      const unread = req.query.unread === 'true';
+      const starred = req.query.starred === 'true';
+      const labelId = req.query.labelId ? parseInt(req.query.labelId as string) : undefined;
+
+      const skip = (page - 1) * limit;
+
+      const where: any = {
+        userId,
+        folder,
+      };
+
+      if (unread) {
+        where.read = false;
+      }
+
+      if (starred) {
+        where.starred = true;
+      }
+
+      if (labelId) {
+        where.labels = {
+          some: {
+            labelId,
+          },
+        };
+      }
+
+      const [emails, total] = await Promise.all([
+        prisma.email.findMany({
+          where,
+          skip,
+          take: limit,
+          orderBy: { timestamp: 'desc' },
+          include: {
+            labels: {
+              include: {
+                label: true,
+              },
+            },
+          },
+        }),
+        prisma.email.count({ where }),
+      ]);
+
+      res.json({
+        emails,
+        total,
+        page,
+        limit,
+      });
+    } catch (error) {
+      logger.error('Get emails error:', error);
+      res.status(500).json({ error: 'Failed to get emails' });
+    }
+  }
+);
+
+/**
+ * GET /api/emails/:id
+ * Get a specific email by ID
+ */
+router.get(
+  '/:id',
+  authenticateToken,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const userId = req.userId!;
+      const emailId = parseInt(req.params.id);
+
+      if (isNaN(emailId)) {
+        return res.status(400).json({ error: 'Invalid email ID' });
+      }
+
+      const email = await prisma.email.findFirst({
+        where: {
+          id: emailId,
+          userId,
+        },
+        include: {
+          labels: {
+            include: {
+              label: true,
+            },
+          },
+        },
+      });
+
+      if (!email) {
+        return res.status(404).json({ error: 'Email not found' });
+      }
+
+      res.json(email);
+    } catch (error) {
+      logger.error('Get email error:', error);
+      res.status(500).json({ error: 'Failed to get email' });
+    }
+  }
+);
+
+/**
+ * PATCH /api/emails/:id
+ * Update email properties
+ */
+router.patch(
+  '/:id',
+  authenticateToken,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const userId = req.userId!;
+      const emailId = parseInt(req.params.id);
+
+      if (isNaN(emailId)) {
+        return res.status(400).json({ error: 'Invalid email ID' });
+      }
+
+      const { read, starred, folder, important } = req.body;
+
+      // Verify email belongs to user
+      const email = await prisma.email.findFirst({
+        where: { id: emailId, userId },
+      });
+
+      if (!email) {
+        return res.status(404).json({ error: 'Email not found' });
+      }
+
+      const updateData: any = {};
+      if (typeof read === 'boolean') updateData.read = read;
+      if (typeof starred === 'boolean') updateData.starred = starred;
+      if (typeof important === 'boolean') updateData.important = important;
+      if (folder) updateData.folder = folder;
+
+      const updatedEmail = await prisma.email.update({
+        where: { id: emailId },
+        data: updateData,
+      });
+
+      res.json(updatedEmail);
+    } catch (error) {
+      logger.error('Update email error:', error);
+      res.status(500).json({ error: 'Failed to update email' });
+    }
+  }
+);
+
+/**
+ * DELETE /api/emails/:id
+ * Delete an email
+ */
+router.delete(
+  '/:id',
+  authenticateToken,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const userId = req.userId!;
+      const emailId = parseInt(req.params.id);
+
+      if (isNaN(emailId)) {
+        return res.status(400).json({ error: 'Invalid email ID' });
+      }
+
+      // Verify email belongs to user
+      const email = await prisma.email.findFirst({
+        where: { id: emailId, userId },
+      });
+
+      if (!email) {
+        return res.status(404).json({ error: 'Email not found' });
+      }
+
+      await prisma.email.delete({
+        where: { id: emailId },
+      });
+
+      res.json({ success: true, message: 'Email deleted' });
+    } catch (error) {
+      logger.error('Delete email error:', error);
+      res.status(500).json({ error: 'Failed to delete email' });
+    }
+  }
+);
+
+/**
+ * POST /api/emails/bulk
+ * Perform bulk operations on emails
+ */
+router.post(
+  '/bulk',
+  authenticateToken,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const userId = req.userId!;
+      const { emailIds, action, value } = req.body;
+
+      if (!emailIds || !Array.isArray(emailIds)) {
+        return res.status(400).json({ error: 'emailIds array is required' });
+      }
+
+      if (!action) {
+        return res.status(400).json({ error: 'action is required' });
+      }
+
+      // Verify all emails belong to user
+      const emails = await prisma.email.findMany({
+        where: {
+          id: { in: emailIds },
+          userId,
+        },
+      });
+
+      if (emails.length !== emailIds.length) {
+        return res.status(403).json({ error: 'Some emails not found or unauthorized' });
+      }
+
+      let result;
+
+      switch (action) {
+        case 'archive':
+          result = await prisma.email.updateMany({
+            where: { id: { in: emailIds } },
+            data: { folder: 'archive' },
+          });
+          break;
+
+        case 'delete':
+          result = await prisma.email.deleteMany({
+            where: { id: { in: emailIds } },
+          });
+          break;
+
+        case 'markRead':
+          result = await prisma.email.updateMany({
+            where: { id: { in: emailIds } },
+            data: { read: true },
+          });
+          break;
+
+        case 'markUnread':
+          result = await prisma.email.updateMany({
+            where: { id: { in: emailIds } },
+            data: { read: false },
+          });
+          break;
+
+        case 'addLabel':
+          if (!value) {
+            return res.status(400).json({ error: 'labelId required for addLabel action' });
+          }
+          // Add label to all emails
+          for (const emailId of emailIds) {
+            await prisma.emailLabel.upsert({
+              where: {
+                emailId_labelId: {
+                  emailId,
+                  labelId: parseInt(value),
+                },
+              },
+              create: {
+                emailId,
+                labelId: parseInt(value),
+              },
+              update: {},
+            });
+          }
+          result = { count: emailIds.length };
+          break;
+
+        default:
+          return res.status(400).json({ error: 'Invalid action' });
+      }
+
+      res.json({
+        success: true,
+        affected: result.count || emailIds.length,
+      });
+    } catch (error) {
+      logger.error('Bulk operation error:', error);
+      res.status(500).json({ error: 'Failed to perform bulk operation' });
+    }
+  }
+);
+
+export default router;

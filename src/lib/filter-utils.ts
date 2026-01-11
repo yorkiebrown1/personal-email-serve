@@ -82,6 +82,11 @@ export function applyFilterActions(email: Email, actions: FilterAction[]): Email
           modifiedEmail.folder = action.value
         }
         break
+      case 'forward':
+        // Forward action would need to be handled by email sending logic
+        // For now, we just mark that this email should be forwarded
+        console.log(`Email would be forwarded to: ${action.value}`)
+        break
     }
   }
   
@@ -91,7 +96,10 @@ export function applyFilterActions(email: Email, actions: FilterAction[]): Email
 export function processEmailWithFilters(email: Email, filters: EmailFilter[]): Email {
   let processedEmail = { ...email }
   
-  for (const filter of filters) {
+  // Sort filters by priority (higher priority first)
+  const sortedFilters = [...filters].sort((a, b) => (b.priority || 0) - (a.priority || 0))
+  
+  for (const filter of sortedFilters) {
     if (emailMatchesFilter(email, filter)) {
       processedEmail = applyFilterActions(processedEmail, filter.actions)
     }
