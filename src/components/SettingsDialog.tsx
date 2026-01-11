@@ -16,21 +16,28 @@ import {
 } from '@/components/ui/select'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
-import { EmailSettings } from '@/lib/types'
+import { EmailSettings, Email, Label as EmailLabel } from '@/lib/types'
 import { Globe, Lock, HardDrives, Info } from '@phosphor-icons/react'
+import { ImportExportManager } from '@/components/ImportExportManager'
 
 interface SettingsDialogProps {
   open: boolean
   onClose: () => void
   settings: EmailSettings
   onSettingsChange: (settings: EmailSettings) => void
+  emails?: Email[]
+  labels?: EmailLabel[]
+  onImportEmails?: (emails: Email[]) => void
 }
 
 export function SettingsDialog({
   open,
   onClose,
   settings,
-  onSettingsChange
+  onSettingsChange,
+  emails = [],
+  labels = [],
+  onImportEmails
 }: SettingsDialogProps) {
   const updateSettings = (updates: Partial<EmailSettings>) => {
     onSettingsChange({ ...settings, ...updates })
@@ -52,12 +59,13 @@ export function SettingsDialog({
         </DialogHeader>
 
         <Tabs defaultValue="general" className="h-full">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-6">
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="domain">Domain</TabsTrigger>
             <TabsTrigger value="signature">Signature</TabsTrigger>
             <TabsTrigger value="vacation">Vacation</TabsTrigger>
             <TabsTrigger value="display">Display</TabsTrigger>
+            <TabsTrigger value="backup">Backup</TabsTrigger>
           </TabsList>
 
           <ScrollArea className="h-[500px] pr-4">
@@ -645,6 +653,23 @@ export function SettingsDialog({
                   </div>
                 </div>
               </div>
+            </TabsContent>
+
+            <TabsContent value="backup" className="space-y-4 pt-4">
+              {onImportEmails ? (
+                <ImportExportManager
+                  emails={emails}
+                  labels={labels}
+                  onImportEmails={onImportEmails}
+                />
+              ) : (
+                <Alert>
+                  <Info className="h-4 w-4" />
+                  <AlertDescription>
+                    Import/Export functionality is not available in this context.
+                  </AlertDescription>
+                </Alert>
+              )}
             </TabsContent>
           </ScrollArea>
 

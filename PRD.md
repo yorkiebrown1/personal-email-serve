@@ -89,6 +89,20 @@ This is a full-featured email client with multiple views (inbox, sent, drafts, s
 - **Progression**: Open settings → Click Domain tab → Enable custom domain → Enter domain name and display name → Configure SMTP settings (host, port, username, password, encryption) → Configure IMAP settings → Settings saved → Domain badge displays in compose and settings dialogs
 - **Success criteria**: All domain settings persist securely in KV storage, domain badge shows when enabled, clear guidance on common port numbers provided, informational alert explains the configuration purpose
 
+### Mail Server Integration
+- **Functionality**: Test SMTP/IMAP connections, simulate email synchronization, and monitor connection status
+- **Purpose**: Provide interface for validating mail server configuration and simulating backend connectivity for future deployment
+- **Trigger**: Click "Mail Server" in sidebar
+- **Progression**: Open mail server dialog → View connection testing tab → Enter server credentials → Click test → View connection results with latency → Switch to sync tab → Click sync → Watch progress indicator → View sync completion status
+- **Success criteria**: Connection tests validate server settings, provide clear error messages for failures, show realistic latency, sync progress displays folder-by-folder status, last sync time persists in KV storage
+
+### Import/Export Emails
+- **Functionality**: Export all emails and labels as JSON backup, import emails from backup files
+- **Purpose**: Enable data backup and migration, support moving emails between environments when backend is deployed
+- **Trigger**: Navigate to Settings → Backup tab
+- **Progression**: Open settings → Click Backup tab → View current email statistics → Click Export Backup → JSON file downloads → Or click Choose File → Select backup JSON → Import completes → Emails added to collection
+- **Success criteria**: Export creates valid JSON with all email data and metadata, import validates file format, displays success/error messages, imported emails merge with existing collection without duplicates
+
 ## Edge Case Handling
 
 - **Empty States**: Show helpful illustrations and action prompts when inbox, sent, drafts, or search results are empty
@@ -109,6 +123,10 @@ This is a full-featured email client with multiple views (inbox, sent, drafts, s
 - **Invalid Domain Configuration**: Validate domain and server addresses for proper format before saving
 - **Missing Domain Credentials**: Allow partial configuration saving, warn about incomplete setup
 - **Secure Storage**: Custom domain credentials stored in browser's secure KV storage, never exposed in UI after entry
+- **Connection Test Failures**: Show specific error messages (authentication failed, wrong port, timeout) with troubleshooting hints
+- **Sync Interruptions**: If sync is interrupted, show last successful folder and allow resume
+- **Import Format Errors**: Validate JSON structure before importing, show clear error messages for invalid files
+- **Export with No Data**: Disable export button when no emails exist, show appropriate message
 
 ## Design Direction
 
@@ -211,6 +229,10 @@ Animations should enhance spatial awareness and provide satisfying feedback whil
   - Domain/Globe: Globe (for custom domain features)
   - Server: HardDrives (for SMTP/IMAP configuration)
   - Security/Lock: Lock (for encryption settings)
+  - Sync: ArrowsClockwise (for email synchronization)
+  - Import: UploadSimple or FileArrowUp
+  - Export: DownloadSimple or FileArrowDown
+  - Connection: Lightning (for connection testing)
 
 - **Spacing**: 
   - Container padding: p-6 (desktop), p-4 (mobile)

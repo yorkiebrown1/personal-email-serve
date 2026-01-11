@@ -13,7 +13,8 @@ import {
   Gear,
   Plus,
   Funnel,
-  Sparkle
+  Sparkle,
+  HardDrives
 } from '@phosphor-icons/react'
 import { Label } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -30,6 +31,7 @@ interface EmailSidebarProps {
   onManageFilters: () => void
   onGenerateSamples: () => void
   onManageSmartLabels: () => void
+  onMailServerClick: () => void
 }
 
 export function EmailSidebar({
@@ -43,7 +45,8 @@ export function EmailSidebar({
   onCreateLabel,
   onManageFilters,
   onGenerateSamples,
-  onManageSmartLabels
+  onManageSmartLabels,
+  onMailServerClick
 }: EmailSidebarProps) {
   const mainFolders = [
     { id: 'inbox', label: 'Inbox', icon: Tray, count: unreadCounts.inbox || 0 },
@@ -170,6 +173,15 @@ export function EmailSidebar({
         >
           <Sparkle size={18} weight="fill" />
           <span className="text-xs font-medium">AI Smart Labels</span>
+        </Button>
+        <Button
+          variant="ghost"
+          className="w-full justify-start gap-3 px-3 text-muted-foreground hover:text-foreground"
+          onClick={onMailServerClick}
+          size="sm"
+        >
+          <HardDrives size={18} />
+          <span className="text-xs">Mail Server</span>
         </Button>
         <Button
           variant="ghost"

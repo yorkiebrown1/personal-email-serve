@@ -10,6 +10,7 @@ import { LabelManager } from '@/components/LabelManager'
 import { FilterManager } from '@/components/FilterManager'
 import { SampleEmailGenerator } from '@/components/SampleEmailGenerator'
 import { SmartLabelManager } from '@/components/SmartLabelManager'
+import { MailServerDialog } from '@/components/MailServerDialog'
 import { Email, Label, EmailSettings, EmailFilter, SmartLabelConfig } from '@/lib/types'
 import { searchEmails, filterEmailsByFolder, getUnreadCount } from '@/lib/email-utils'
 import { processEmailWithFilters } from '@/lib/filter-utils'
@@ -65,6 +66,7 @@ function App() {
   const [filterManagerOpen, setFilterManagerOpen] = useState(false)
   const [sampleGeneratorOpen, setSampleGeneratorOpen] = useState(false)
   const [smartLabelManagerOpen, setSmartLabelManagerOpen] = useState(false)
+  const [mailServerOpen, setMailServerOpen] = useState(false)
 
   useEffect(() => {
     if (smartLabels && labels) {
@@ -277,6 +279,13 @@ function App() {
     setEmails((current) => [...processedEmails, ...(current || [])])
   }
 
+  const handleImportEmails = (importedEmails: Email[]) => {
+    const processedEmails = importedEmails.map(email => 
+      processEmailWithFilters(email, filters || [])
+    )
+    setEmails((current) => [...processedEmails, ...(current || [])])
+  }
+
   const handleUpdateSmartLabel = (id: string, updates: Partial<SmartLabelConfig>) => {
     setSmartLabels((current) =>
       (current || []).map((label) =>
@@ -333,6 +342,7 @@ function App() {
         onManageFilters={() => setFilterManagerOpen(true)}
         onGenerateSamples={() => setSampleGeneratorOpen(true)}
         onManageSmartLabels={() => setSmartLabelManagerOpen(true)}
+        onMailServerClick={() => setMailServerOpen(true)}
       />
 
       <div className="flex-1">
@@ -411,6 +421,9 @@ function App() {
           }
         }}
         onSettingsChange={setSettings}
+        emails={emails || []}
+        labels={labels || []}
+        onImportEmails={handleImportEmails}
       />
 
       <LabelManager
@@ -448,6 +461,44 @@ function App() {
         emails={emails || []}
         labels={labels || []}
         onUpdateEmails={setEmails}
+      />
+
+      <MailServerDialog
+        open={mailServerOpen}
+        onClose={() => setMailServerOpen(false)}
+        settings={settings || {
+          displayDensity: 'comfortable',
+          conversationView: true,
+          readingPane: false,
+          emailsPerPage: 50,
+          autoAdvance: 'archive',
+          signature: '',
+          undoSendDelay: 10,
+          vacationResponder: {
+            enabled: false,
+            subject: '',
+            message: ''
+          },
+          customDomain: {
+            enabled: false,
+            domain: '',
+            displayName: '',
+            smtp: {
+              host: '',
+              port: 587,
+              username: '',
+              password: '',
+              encryption: 'tls'
+            },
+            imap: {
+              host: '',
+              port: 993,
+              username: '',
+              password: '',
+              encryption: 'ssl'
+            }
+          }
+        }}
       />
 
       <Toaster />
