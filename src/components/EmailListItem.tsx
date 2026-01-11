@@ -75,7 +75,7 @@ export function EmailListItem({
           {email.hasAttachments && (
             <Paperclip size={14} className="text-muted-foreground" />
           )}
-          {email.labels.length > 0 && (
+          {email.labels && email.labels.length > 0 && (
             <div className="flex gap-1">
               {email.labels.slice(0, 2).map((labelId) => (
                 <Badge key={labelId} variant="outline" className="text-xs">

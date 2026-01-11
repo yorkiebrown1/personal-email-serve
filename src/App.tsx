@@ -176,7 +176,7 @@ function App() {
     setEmails((current) =>
       (current || []).map((email) => ({
         ...email,
-        labels: email.labels.filter((labelId) => labelId !== id)
+        labels: (email.labels || []).filter((labelId) => labelId !== id)
       }))
     )
   }

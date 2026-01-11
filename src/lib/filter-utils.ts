@@ -8,16 +8,16 @@ export function checkCondition(email: Email, condition: FilterCondition): boolea
   
   switch (type) {
     case 'from':
-      fieldValue = `${email.from.name} ${email.from.email}`.toLowerCase()
+      fieldValue = `${email.from?.name || ''} ${email.from?.email || ''}`.toLowerCase()
       break
     case 'to':
-      fieldValue = email.to.join(' ').toLowerCase()
+      fieldValue = (email.to || []).join(' ').toLowerCase()
       break
     case 'subject':
-      fieldValue = email.subject.toLowerCase()
+      fieldValue = (email.subject || '').toLowerCase()
       break
     case 'body':
-      fieldValue = email.body.toLowerCase()
+      fieldValue = (email.body || '').toLowerCase()
       break
     case 'hasAttachment':
       return email.hasAttachments
@@ -73,8 +73,8 @@ export function applyFilterActions(email: Email, actions: FilterAction[]): Email
         modifiedEmail.folder = 'trash'
         break
       case 'addLabel':
-        if (action.value && !modifiedEmail.labels.includes(action.value)) {
-          modifiedEmail.labels = [...modifiedEmail.labels, action.value]
+        if (action.value && !modifiedEmail.labels?.includes(action.value)) {
+          modifiedEmail.labels = [...(modifiedEmail.labels || []), action.value]
         }
         break
       case 'moveToFolder':

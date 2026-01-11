@@ -61,7 +61,7 @@ export function SettingsDialog({
                     </div>
                   </div>
                   <Switch
-                    checked={settings.conversationView}
+                    checked={settings.conversationView || false}
                     onCheckedChange={(checked) =>
                       updateSettings({ conversationView: checked })
                     }
@@ -76,7 +76,7 @@ export function SettingsDialog({
                     </div>
                   </div>
                   <Switch
-                    checked={settings.readingPane}
+                    checked={settings.readingPane || false}
                     onCheckedChange={(checked) =>
                       updateSettings({ readingPane: checked })
                     }
@@ -92,7 +92,7 @@ export function SettingsDialog({
                 <div className="space-y-2">
                   <Label>Undo send</Label>
                   <Select
-                    value={settings.undoSendDelay.toString()}
+                    value={(settings.undoSendDelay || 10).toString()}
                     onValueChange={(value) =>
                       updateSettings({ undoSendDelay: parseInt(value) as 5 | 10 | 20 | 30 })
                     }
@@ -115,7 +115,7 @@ export function SettingsDialog({
                 <div className="space-y-2">
                   <Label>After archiving or deleting</Label>
                   <Select
-                    value={settings.autoAdvance}
+                    value={settings.autoAdvance || 'archive'}
                     onValueChange={(value: 'archive' | 'delete' | 'none') =>
                       updateSettings({ autoAdvance: value })
                     }
@@ -134,7 +134,7 @@ export function SettingsDialog({
                 <div className="space-y-2">
                   <Label>Emails per page</Label>
                   <Select
-                    value={settings.emailsPerPage.toString()}
+                    value={(settings.emailsPerPage || 50).toString()}
                     onValueChange={(value) =>
                       updateSettings({ emailsPerPage: parseInt(value) })
                     }
@@ -161,7 +161,7 @@ export function SettingsDialog({
                 <Textarea
                   id="signature"
                   placeholder="Your signature..."
-                  value={settings.signature}
+                  value={settings.signature || ''}
                   onChange={(e) => updateSettings({ signature: e.target.value })}
                   className="min-h-[200px]"
                 />
@@ -178,11 +178,11 @@ export function SettingsDialog({
                     </div>
                   </div>
                   <Switch
-                    checked={settings.vacationResponder.enabled}
+                    checked={settings.vacationResponder?.enabled || false}
                     onCheckedChange={(checked) =>
                       updateSettings({
                         vacationResponder: {
-                          ...settings.vacationResponder,
+                          ...(settings.vacationResponder || { enabled: false, subject: '', message: '' }),
                           enabled: checked
                         }
                       })
@@ -190,18 +190,18 @@ export function SettingsDialog({
                   />
                 </div>
 
-                {settings.vacationResponder.enabled && (
+                {settings.vacationResponder?.enabled && (
                   <>
                     <div className="space-y-2">
                       <Label htmlFor="vacation-subject">Subject</Label>
                       <Input
                         id="vacation-subject"
                         placeholder="Out of office"
-                        value={settings.vacationResponder.subject}
+                        value={settings.vacationResponder?.subject || ''}
                         onChange={(e) =>
                           updateSettings({
                             vacationResponder: {
-                              ...settings.vacationResponder,
+                              ...(settings.vacationResponder || { enabled: true, subject: '', message: '' }),
                               subject: e.target.value
                             }
                           })
@@ -214,11 +214,11 @@ export function SettingsDialog({
                       <Textarea
                         id="vacation-message"
                         placeholder="I'm currently out of office..."
-                        value={settings.vacationResponder.message}
+                        value={settings.vacationResponder?.message || ''}
                         onChange={(e) =>
                           updateSettings({
                             vacationResponder: {
-                              ...settings.vacationResponder,
+                              ...(settings.vacationResponder || { enabled: true, subject: '', message: '' }),
                               message: e.target.value
                             }
                           })
@@ -233,11 +233,11 @@ export function SettingsDialog({
                         <Input
                           id="vacation-start"
                           type="date"
-                          value={settings.vacationResponder.startDate || ''}
+                          value={settings.vacationResponder?.startDate || ''}
                           onChange={(e) =>
                             updateSettings({
                               vacationResponder: {
-                                ...settings.vacationResponder,
+                                ...(settings.vacationResponder || { enabled: true, subject: '', message: '' }),
                                 startDate: e.target.value
                               }
                             })
@@ -249,11 +249,11 @@ export function SettingsDialog({
                         <Input
                           id="vacation-end"
                           type="date"
-                          value={settings.vacationResponder.endDate || ''}
+                          value={settings.vacationResponder?.endDate || ''}
                           onChange={(e) =>
                             updateSettings({
                               vacationResponder: {
-                                ...settings.vacationResponder,
+                                ...(settings.vacationResponder || { enabled: true, subject: '', message: '' }),
                                 endDate: e.target.value
                               }
                             })
@@ -273,7 +273,7 @@ export function SettingsDialog({
                 <div className="space-y-2">
                   <Label>Inbox density</Label>
                   <Select
-                    value={settings.displayDensity}
+                    value={settings.displayDensity || 'comfortable'}
                     onValueChange={(value: 'comfortable' | 'compact' | 'spacious') =>
                       updateSettings({ displayDensity: value })
                     }

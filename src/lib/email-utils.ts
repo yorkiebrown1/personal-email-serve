@@ -35,6 +35,7 @@ export function formatTimestamp(timestamp: number): string {
 }
 
 export function getInitials(name: string): string {
+  if (!name) return '?'
   const parts = name.trim().split(' ')
   if (parts.length === 1) {
     return parts[0].substring(0, 2).toUpperCase()
@@ -43,26 +44,28 @@ export function getInitials(name: string): string {
 }
 
 export function searchEmails(emails: Email[], query: string): Email[] {
-  if (!query.trim()) return emails
+  if (!query || !query.trim()) return emails
 
   const lowerQuery = query.toLowerCase()
   return emails.filter(email => {
     return (
-      email.subject.toLowerCase().includes(lowerQuery) ||
-      email.from.name.toLowerCase().includes(lowerQuery) ||
-      email.from.email.toLowerCase().includes(lowerQuery) ||
-      email.body.toLowerCase().includes(lowerQuery) ||
-      email.snippet.toLowerCase().includes(lowerQuery)
+      (email.subject || '').toLowerCase().includes(lowerQuery) ||
+      (email.from?.name || '').toLowerCase().includes(lowerQuery) ||
+      (email.from?.email || '').toLowerCase().includes(lowerQuery) ||
+      (email.body || '').toLowerCase().includes(lowerQuery) ||
+      (email.snippet || '').toLowerCase().includes(lowerQuery)
     )
   })
 }
 
 export function filterEmailsByFolder(emails: Email[], folder: string, labelId?: string): Email[] {
+  if (!emails || emails.length === 0) return []
+  
   if (folder === 'starred') {
     return emails.filter(e => e.starred && e.folder !== 'trash')
   }
   if (folder === 'label' && labelId) {
-    return emails.filter(e => e.labels.includes(labelId) && e.folder !== 'trash')
+    return emails.filter(e => e.labels?.includes(labelId) && e.folder !== 'trash')
   }
   return emails.filter(e => e.folder === folder)
 }

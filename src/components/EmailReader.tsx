@@ -110,7 +110,7 @@ export function EmailReader({
               </div>
 
               <div className="mt-1 text-sm text-muted-foreground">
-                to {email.to.join(', ')}
+                to {email.to?.join(', ') || ''}
               </div>
 
               {email.cc && email.cc.length > 0 && (
