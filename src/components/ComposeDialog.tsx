@@ -8,11 +8,19 @@ import { Badge } from '@/components/ui/badge'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { PaperPlaneRight, X, Paperclip, Globe, Clock, CalendarBlank } from '@phosphor-icons/react'
+import { PaperPlaneRight, X, Paperclip, Globe, Clock, CalendarBlank, File } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { UndoSendToast } from '@/components/UndoSendToast'
 import { EmailSettings, ScheduledEmail } from '@/lib/types'
 import { format } from 'date-fns'
+
+interface Attachment {
+  id: string
+  name: string
+  size: number
+  type: string
+  data: string
+}
 
 interface ComposeDialogProps {
   open: boolean
@@ -63,6 +71,8 @@ export function ComposeDialog({
   const [scheduledDate, setScheduledDate] = useState<Date | undefined>()
   const [scheduledTime, setScheduledTime] = useState('09:00')
   const [timezone, setTimezone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone)
+  const [attachments, setAttachments] = useState<Attachment[]>([])
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const undoToastIdRef = useRef<string | number | undefined>(undefined)
 
   useEffect(() => {
@@ -86,6 +96,50 @@ export function ComposeDialog({
       setTimezone(editingScheduled.timezone)
     }
   }, [editingScheduled])
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files
+    if (!files || files.length === 0) return
+
+    const maxSize = 25 * 1024 * 1024
+
+    Array.from(files).forEach((file) => {
+      if (file.size > maxSize) {
+        toast.error(`${file.name} is too large. Maximum size is 25MB.`)
+        return
+      }
+
+      const reader = new FileReader()
+      reader.onload = (event) => {
+        const newAttachment: Attachment = {
+          id: `attachment-${Date.now()}-${Math.random()}`,
+          name: file.name,
+          size: file.size,
+          type: file.type,
+          data: event.target?.result as string
+        }
+        setAttachments((prev) => [...prev, newAttachment])
+      }
+      reader.onerror = () => {
+        toast.error(`Failed to read ${file.name}`)
+      }
+      reader.readAsDataURL(file)
+    })
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
+
+  const handleRemoveAttachment = (id: string) => {
+    setAttachments((prev) => prev.filter((a) => a.id !== id))
+  }
+
+  const formatFileSize = (bytes: number): string => {
+    if (bytes < 1024) return bytes + ' B'
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
+  }
 
   const handleSend = () => {
     if (!to.trim()) {
@@ -111,6 +165,7 @@ export function ComposeDialog({
     setBcc('')
     setSubject('')
     setBody('')
+    setAttachments([])
     setShowCc(false)
     setShowBcc(false)
     setShowSchedule(false)
@@ -189,6 +244,7 @@ export function ComposeDialog({
     setBcc('')
     setSubject('')
     setBody('')
+    setAttachments([])
     setShowCc(false)
     setShowBcc(false)
     setShowSchedule(false)
@@ -388,9 +444,51 @@ export function ComposeDialog({
             />
           </div>
 
+          {attachments.length > 0 && (
+            <div className="border rounded-lg p-3 space-y-2 bg-muted/30">
+              <Label className="text-xs font-medium">Attachments</Label>
+              <div className="space-y-2">
+                {attachments.map((attachment) => (
+                  <div
+                    key={attachment.id}
+                    className="flex items-center gap-2 p-2 bg-background rounded-md border"
+                  >
+                    <File size={16} className="text-muted-foreground shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm truncate">{attachment.name}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {formatFileSize(attachment.size)}
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 shrink-0"
+                      onClick={() => handleRemoveAttachment(attachment.id)}
+                    >
+                      <X size={14} />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center justify-between">
             <div className="flex gap-2">
-              <Button variant="outline" size="icon">
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                onChange={handleFileSelect}
+                accept="*/*"
+              />
+              <Button 
+                variant="outline" 
+                size="icon"
+                onClick={() => fileInputRef.current?.click()}
+              >
                 <Paperclip size={18} />
               </Button>
               <Button 
