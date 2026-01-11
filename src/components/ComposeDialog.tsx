@@ -444,7 +444,6 @@ export function ComposeDialog({
             />
           </div>
 
-          {attachments.length > 0 && (
             <div className="border rounded-lg p-3 space-y-2 bg-muted/30">
               <Label className="text-xs font-medium">Attachments</Label>
               <div className="space-y-2">
@@ -475,8 +474,8 @@ export function ComposeDialog({
           )}
 
           <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between">
             <div className="flex gap-2">
-              <input
                 ref={fileInputRef}
                 type="file"
                 multiple
@@ -490,6 +489,38 @@ export function ComposeDialog({
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Paperclip size={18} />
+                <Paperclip size={18} />
+              </Button>
+              <Button 
+                variant={showSchedule ? "default" : "outline"}
+                size="icon"
+                onClick={() => setShowSchedule(!showSchedule)}
+              >
+                <Clock size={18} />
+              </Button>
+            </div>
+
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={handleClose}>
+                Discard
+              </Button>
+              {showSchedule && onSchedule && (
+                <Button onClick={handleSchedule} className="gap-2 bg-blue-600 hover:bg-blue-700">
+                  <Clock size={18} />
+                  Schedule
+                </Button>
+              )}
+              <Button onClick={handleSend} className="gap-2 bg-accent hover:bg-accent/90">
+                <PaperPlaneRight size={18} weight="fill" />
+                Send
+              </Button>
+            </div>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
               </Button>
               <Button 
                 variant={showSchedule ? "default" : "outline"}
