@@ -29,6 +29,7 @@ interface EmailSidebarProps {
   onCreateLabel: () => void
   onManageFilters: () => void
   onGenerateSamples: () => void
+  onManageSmartLabels: () => void
 }
 
 export function EmailSidebar({
@@ -41,7 +42,8 @@ export function EmailSidebar({
   unreadCounts,
   onCreateLabel,
   onManageFilters,
-  onGenerateSamples
+  onGenerateSamples,
+  onManageSmartLabels
 }: EmailSidebarProps) {
   const mainFolders = [
     { id: 'inbox', label: 'Inbox', icon: Tray, count: unreadCounts.inbox || 0 },
@@ -137,12 +139,16 @@ export function EmailSidebar({
                   )}
                   onClick={() => onFolderChange('label', label.id)}
                 >
-                  <Tag size={20} weight={isActive ? 'fill' : 'regular'} />
+                  {label.isSmart ? (
+                    <Sparkle size={20} weight={isActive ? 'fill' : 'regular'} />
+                  ) : (
+                    <Tag size={20} weight={isActive ? 'fill' : 'regular'} />
+                  )}
                   <div
                     className="h-3 w-3 rounded-full"
                     style={{ backgroundColor: label.color }}
                   />
-                  <span className="flex-1 text-left">{label.name}</span>
+                  <span className="flex-1 text-left truncate">{label.name}</span>
                   {unreadCounts[`label-${label.id}`] > 0 && (
                     <Badge variant="secondary">
                       {unreadCounts[`label-${label.id}`]}
@@ -156,6 +162,15 @@ export function EmailSidebar({
       </ScrollArea>
 
       <div className="border-t p-2 space-y-1">
+        <Button
+          variant="ghost"
+          className="w-full justify-start gap-3 px-3 text-accent hover:text-accent hover:bg-accent/10"
+          onClick={onManageSmartLabels}
+          size="sm"
+        >
+          <Sparkle size={18} weight="fill" />
+          <span className="text-xs font-medium">AI Smart Labels</span>
+        </Button>
         <Button
           variant="ghost"
           className="w-full justify-start gap-3 px-3 text-muted-foreground hover:text-foreground"

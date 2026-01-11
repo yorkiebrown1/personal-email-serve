@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { Toaster } from '@/components/ui/sonner'
 import { EmailSidebar } from '@/components/EmailSidebar'
@@ -9,14 +9,17 @@ import { SettingsDialog } from '@/components/SettingsDialog'
 import { LabelManager } from '@/components/LabelManager'
 import { FilterManager } from '@/components/FilterManager'
 import { SampleEmailGenerator } from '@/components/SampleEmailGenerator'
-import { Email, Label, EmailSettings, EmailFilter } from '@/lib/types'
+import { SmartLabelManager } from '@/components/SmartLabelManager'
+import { Email, Label, EmailSettings, EmailFilter, SmartLabelConfig } from '@/lib/types'
 import { searchEmails, filterEmailsByFolder, getUnreadCount } from '@/lib/email-utils'
 import { processEmailWithFilters } from '@/lib/filter-utils'
+import { getDefaultSmartLabels } from '@/lib/ai-categorization'
 
 function App() {
   const [emails, setEmails] = useKV<Email[]>('emails', [])
   const [labels, setLabels] = useKV<Label[]>('labels', [])
   const [filters, setFilters] = useKV<EmailFilter[]>('filters', [])
+  const [smartLabels, setSmartLabels] = useKV<SmartLabelConfig[]>('smartLabels', getDefaultSmartLabels())
   const [settings, setSettings] = useKV<EmailSettings>('settings', {
     displayDensity: 'comfortable',
     conversationView: true,
@@ -42,6 +45,28 @@ function App() {
   const [labelManagerOpen, setLabelManagerOpen] = useState(false)
   const [filterManagerOpen, setFilterManagerOpen] = useState(false)
   const [sampleGeneratorOpen, setSampleGeneratorOpen] = useState(false)
+  const [smartLabelManagerOpen, setSmartLabelManagerOpen] = useState(false)
+
+  useEffect(() => {
+    if (smartLabels && labels) {
+      const smartLabelNames = smartLabels.map(sl => sl.name)
+      const existingSmartLabelNames = labels.filter(l => l.isSmart).map(l => l.name)
+      
+      const missingSmartLabels = smartLabels.filter(sl => !existingSmartLabelNames.includes(sl.name))
+      
+      if (missingSmartLabels.length > 0) {
+        const newLabels: Label[] = missingSmartLabels.map(sl => ({
+          id: `label-smart-${sl.id}`,
+          name: sl.name,
+          color: sl.color,
+          isSmart: true,
+          description: sl.description
+        }))
+        
+        setLabels((current) => [...(current || []), ...newLabels])
+      }
+    }
+  }, [smartLabels, labels, setLabels])
 
   const filteredEmails = useMemo(() => {
     if (!emails) return []
@@ -233,6 +258,44 @@ function App() {
     setEmails((current) => [...processedEmails, ...(current || [])])
   }
 
+  const handleUpdateSmartLabel = (id: string, updates: Partial<SmartLabelConfig>) => {
+    setSmartLabels((current) =>
+      (current || []).map((label) =>
+        label.id === id ? { ...label, ...updates } : label
+      )
+    )
+  }
+
+  const handleDeleteSmartLabel = (id: string) => {
+    setSmartLabels((current) => (current || []).filter((l) => l.id !== id))
+    const smartLabel = smartLabels?.find(sl => sl.id === id)
+    if (smartLabel) {
+      const actualLabel = labels?.find(l => l.name === smartLabel.name && l.isSmart)
+      if (actualLabel) {
+        setLabels((current) => (current || []).filter((l) => l.id !== actualLabel.id))
+      }
+    }
+  }
+
+  const handleCreateSmartLabel = (labelData: Omit<SmartLabelConfig, 'id' | 'createdAt' | 'lastModified'>) => {
+    const newSmartLabel: SmartLabelConfig = {
+      ...labelData,
+      id: `smart-label-${Date.now()}`,
+      createdAt: Date.now(),
+      lastModified: Date.now()
+    }
+    setSmartLabels((current) => [...(current || []), newSmartLabel])
+    
+    const newLabel: Label = {
+      id: `label-smart-${Date.now()}`,
+      name: labelData.name,
+      color: labelData.color,
+      isSmart: true,
+      description: labelData.description
+    }
+    setLabels((current) => [...(current || []), newLabel])
+  }
+
   const folderName = currentFolder === 'label' && currentLabelId
     ? (labels || []).find((l) => l.id === currentLabelId)?.name || 'Label'
     : currentFolder
@@ -250,6 +313,7 @@ function App() {
         onCreateLabel={() => setLabelManagerOpen(true)}
         onManageFilters={() => setFilterManagerOpen(true)}
         onGenerateSamples={() => setSampleGeneratorOpen(true)}
+        onManageSmartLabels={() => setSmartLabelManagerOpen(true)}
       />
 
       <div className="flex-1">
@@ -278,6 +342,7 @@ function App() {
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             folderName={folderName}
+            labels={labels || []}
           />
         )}
       </div>
@@ -332,6 +397,18 @@ function App() {
         open={sampleGeneratorOpen}
         onClose={() => setSampleGeneratorOpen(false)}
         onGenerateEmails={handleGenerateSampleEmails}
+      />
+
+      <SmartLabelManager
+        open={smartLabelManagerOpen}
+        onClose={() => setSmartLabelManagerOpen(false)}
+        smartLabels={smartLabels || []}
+        onUpdateSmartLabel={handleUpdateSmartLabel}
+        onDeleteSmartLabel={handleDeleteSmartLabel}
+        onCreateSmartLabel={handleCreateSmartLabel}
+        emails={emails || []}
+        labels={labels || []}
+        onUpdateEmails={setEmails}
       />
 
       <Toaster />

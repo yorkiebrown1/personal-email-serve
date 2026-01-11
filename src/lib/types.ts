@@ -18,6 +18,8 @@ export interface Email {
   folder: 'inbox' | 'sent' | 'drafts' | 'trash' | 'archive'
   hasAttachments: boolean
   attachments?: Attachment[]
+  aiCategory?: string
+  aiConfidence?: number
 }
 
 export interface Attachment {
@@ -31,6 +33,8 @@ export interface Label {
   id: string
   name: string
   color: string
+  isSmart?: boolean
+  description?: string
 }
 
 export interface EmailSettings {
@@ -76,4 +80,23 @@ export interface EmailFilter {
   actions: FilterAction[]
   createdAt: number
   lastModified: number
+}
+
+export interface SmartLabelConfig {
+  id: string
+  name: string
+  description: string
+  color: string
+  enabled: boolean
+  autoApply: boolean
+  keywords?: string[]
+  createdAt: number
+  lastModified: number
+}
+
+export interface AICategorization {
+  category: string
+  confidence: number
+  suggestedLabels: string[]
+  reasoning?: string
 }

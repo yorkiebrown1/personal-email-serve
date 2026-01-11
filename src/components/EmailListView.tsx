@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { EmailListItem } from './EmailListItem'
-import { Email } from '@/lib/types'
+import { Email, Label } from '@/lib/types'
 import {
   MagnifyingGlass,
   DotsThree,
@@ -32,6 +32,7 @@ interface EmailListViewProps {
   searchQuery: string
   onSearchChange: (query: string) => void
   folderName: string
+  labels?: Label[]
 }
 
 export function EmailListView({
@@ -44,7 +45,8 @@ export function EmailListView({
   onBulkAction,
   searchQuery,
   onSearchChange,
-  folderName
+  folderName,
+  labels
 }: EmailListViewProps) {
   const [showCheckboxes] = useState(selectedIds.length > 0)
   const allSelected = emails.length > 0 && selectedIds.length === emails.length
@@ -156,6 +158,7 @@ export function EmailListView({
               onClick={onOpenEmail}
               onStarToggle={onStarToggle}
               showCheckbox={showCheckboxes}
+              labels={labels}
             />
           ))
         )}

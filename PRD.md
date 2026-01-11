@@ -75,6 +75,13 @@ This is a full-featured email client with multiple views (inbox, sent, drafts, s
 - **Progression**: Open filter manager → Create new filter → Define conditions (match all/any) → Set actions → Save → Emails automatically processed → View/edit/disable filters
 - **Success criteria**: Filters persist in KV storage, apply to new emails automatically, can be toggled on/off, conditions combine correctly (AND/OR logic)
 
+### AI Smart Labels
+- **Functionality**: AI-powered email categorization that automatically analyzes email content and applies intelligent smart labels (Work, Finance, Shopping, Travel, Newsletters, etc.)
+- **Purpose**: Reduce manual organization by letting AI automatically categorize and label emails based on content analysis
+- **Trigger**: Click "AI Smart Labels" in sidebar
+- **Progression**: Open smart label manager → View/manage existing smart labels → Click "Categorize Now" → AI analyzes uncategorized emails → Progress indicator shows completion → Smart labels automatically applied → View categorized emails with AI badges
+- **Success criteria**: AI categorizes emails with >70% confidence, smart labels persist in KV storage, can toggle auto-apply, custom smart labels can be created with keywords, categorized emails display AI badge with category and confidence level
+
 ## Edge Case Handling
 
 - **Empty States**: Show helpful illustrations and action prompts when inbox, sent, drafts, or search results are empty
@@ -88,6 +95,10 @@ This is a full-featured email client with multiple views (inbox, sent, drafts, s
 - **Filter Conflicts**: When multiple filters match, all actions are applied in order of filter creation
 - **Empty Filter Conditions**: Require at least one condition and one action before saving a filter
 - **Disabled Filters**: Clearly indicate disabled filters and allow quick toggle without editing
+- **AI Categorization Errors**: If AI categorization fails, email remains uncategorized without blocking other operations
+- **Low Confidence Categories**: Only display AI category badge when confidence is >70% to avoid misleading users
+- **Smart Label Conflicts**: When multiple smart labels match, all are applied to the email
+- **Network Failures During AI Processing**: Show clear error message and allow retry without losing progress
 
 ## Design Direction
 
@@ -182,9 +193,11 @@ Animations should enhance spatial awareness and provide satisfying feedback whil
   - Mark Read/Unread: Envelope/EnvelopeOpen
   - Important: Warning or Exclamation
   - Filters: Funnel
+  - AI/Smart: Sparkle (filled for active features)
   - Add: Plus
   - Remove: X or Trash
   - Confirm: Check
+  - AI Actions: MagicWand
 
 - **Spacing**: 
   - Container padding: p-6 (desktop), p-4 (mobile)

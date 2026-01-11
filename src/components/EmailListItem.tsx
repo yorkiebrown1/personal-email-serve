@@ -1,8 +1,9 @@
 import { Checkbox } from '@/components/ui/checkbox'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Star, Paperclip } from '@phosphor-icons/react'
-import { Email } from '@/lib/types'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Star, Paperclip, Sparkle } from '@phosphor-icons/react'
+import { Email, Label } from '@/lib/types'
 import { getInitials, formatTimestamp } from '@/lib/email-utils'
 import { cn } from '@/lib/utils'
 
@@ -13,6 +14,7 @@ interface EmailListItemProps {
   onClick: (id: string) => void
   onStarToggle: (id: string) => void
   showCheckbox: boolean
+  labels?: Label[]
 }
 
 export function EmailListItem({
@@ -21,7 +23,8 @@ export function EmailListItem({
   onSelect,
   onClick,
   onStarToggle,
-  showCheckbox
+  showCheckbox,
+  labels
 }: EmailListItemProps) {
   const handleStarClick = (e: React.MouseEvent) => {
     e.stopPropagation()
@@ -75,13 +78,44 @@ export function EmailListItem({
           {email.hasAttachments && (
             <Paperclip size={14} className="text-muted-foreground" />
           )}
-          {email.labels && email.labels.length > 0 && (
+          {email.aiCategory && email.aiConfidence && email.aiConfidence > 70 && (
+            <TooltipProvider delayDuration={100}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5">
+                    <Sparkle size={12} weight="fill" className="text-accent" />
+                    <span className="text-[10px] font-medium text-accent uppercase tracking-wide">
+                      {email.aiCategory}
+                    </span>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p className="text-xs">AI categorized ({email.aiConfidence}% confidence)</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
+          {email.labels && email.labels.length > 0 && labels && (
             <div className="flex gap-1">
-              {email.labels.slice(0, 2).map((labelId) => (
-                <Badge key={labelId} variant="outline" className="text-xs">
-                  {labelId}
+              {email.labels.slice(0, 2).map((labelId) => {
+                const label = labels.find(l => l.id === labelId)
+                return label ? (
+                  <Badge
+                    key={labelId}
+                    variant="outline"
+                    className="text-xs flex items-center gap-1"
+                    style={{ borderColor: label.color }}
+                  >
+                    {label.isSmart && <Sparkle size={10} weight="fill" />}
+                    {label.name}
+                  </Badge>
+                ) : null
+              })}
+              {email.labels.length > 2 && (
+                <Badge variant="outline" className="text-xs">
+                  +{email.labels.length - 2}
                 </Badge>
-              ))}
+              )}
             </div>
           )}
         </div>
