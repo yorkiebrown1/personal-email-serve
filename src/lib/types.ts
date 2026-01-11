@@ -151,6 +151,7 @@ export interface SavedSearch {
     folder?: string
     isRead?: boolean
     isStarred?: boolean
+    query?: string
   }
   createdAt: number
   lastUsed: number

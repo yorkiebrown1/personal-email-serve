@@ -1,5 +1,15 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { apiClient, User } from '../../frontend/src/api/client';
+
+interface User {
+  id: string;
+  email: string;
+  name?: string;
+  createdAt: string;
+}
+
+interface StoredUser extends User {
+  password: string;
+}
 
 interface AuthContextType {
   user: User | null;
@@ -17,58 +27,123 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check if user is already logged in
-    const token = localStorage.getItem('auth_token');
-    if (token) {
-      // Token exists, assume user is logged in
-      // In a real app, you'd validate the token
-      setUser({
-        id: 1,
-        email: localStorage.getItem('user_email') || '',
-        name: localStorage.getItem('user_name') || undefined,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
-    }
-    setLoading(false);
+    const loadUser = async () => {
+      const testUserId = 'user_test123';
+      const testUserKey = `user_${testUserId}`;
+      
+      if (!localStorage.getItem(testUserKey)) {
+        const testUser: StoredUser = {
+          id: testUserId,
+          email: 'test@mailforge.app',
+          password: '123',
+          name: 'Test User',
+          createdAt: new Date().toISOString(),
+        };
+        localStorage.setItem(testUserKey, JSON.stringify(testUser));
+      }
+
+      const currentUserId = localStorage.getItem('current_user_id');
+      if (currentUserId) {
+        const storedUser = localStorage.getItem(`user_${currentUserId}`);
+        if (storedUser) {
+          const userData: StoredUser = JSON.parse(storedUser);
+          setUser({
+            id: userData.id,
+            email: userData.email,
+            name: userData.name,
+            createdAt: userData.createdAt,
+          });
+        }
+      }
+      setLoading(false);
+    };
+    loadUser();
   }, []);
 
   const login = async (email: string, password: string) => {
-    try {
-      const response = await apiClient.login(email, password);
-      setUser(response.user);
-      localStorage.setItem('user_email', response.user.email);
-      if (response.user.name) {
-        localStorage.setItem('user_name', response.user.name);
-      }
-    } catch (error) {
-      throw error;
-    }
+    return new Promise<void>((resolve, reject) => {
+      setTimeout(() => {
+        const allUsers = Object.keys(localStorage)
+          .filter(key => key.startsWith('user_'))
+          .map(key => {
+            try {
+              return JSON.parse(localStorage.getItem(key) || '');
+            } catch {
+              return null;
+            }
+          })
+          .filter(Boolean) as StoredUser[];
+
+        const foundUser = allUsers.find(u => u.email === email && u.password === password);
+
+        if (foundUser) {
+          const userData: User = {
+            id: foundUser.id,
+            email: foundUser.email,
+            name: foundUser.name,
+            createdAt: foundUser.createdAt,
+          };
+          setUser(userData);
+          localStorage.setItem('current_user_id', foundUser.id);
+          resolve();
+        } else {
+          reject(new Error('Invalid email or password'));
+        }
+      }, 500);
+    });
   };
 
   const register = async (email: string, password: string, name?: string) => {
-    try {
-      const response = await apiClient.register(email, password, name);
-      setUser(response.user);
-      localStorage.setItem('user_email', response.user.email);
-      if (response.user.name) {
-        localStorage.setItem('user_name', response.user.name);
-      }
-    } catch (error) {
-      throw error;
-    }
+    return new Promise<void>((resolve, reject) => {
+      setTimeout(() => {
+        const allUsers = Object.keys(localStorage)
+          .filter(key => key.startsWith('user_'))
+          .map(key => {
+            try {
+              return JSON.parse(localStorage.getItem(key) || '');
+            } catch {
+              return null;
+            }
+          })
+          .filter(Boolean) as StoredUser[];
+
+        const existingUser = allUsers.find(u => u.email === email);
+        if (existingUser) {
+          reject(new Error('Email already registered'));
+          return;
+        }
+
+        const newUser: StoredUser = {
+          id: `user_${Date.now()}`,
+          email,
+          password,
+          name,
+          createdAt: new Date().toISOString(),
+        };
+
+        localStorage.setItem(`user_${newUser.id}`, JSON.stringify(newUser));
+        localStorage.setItem('current_user_id', newUser.id);
+
+        setUser({
+          id: newUser.id,
+          email: newUser.email,
+          name: newUser.name,
+          createdAt: newUser.createdAt,
+        });
+
+        resolve();
+      }, 500);
+    });
   };
 
   const logout = async () => {
-    try {
-      await apiClient.logout();
-    } catch (error) {
-      console.error('Logout error:', error);
-    } finally {
-      setUser(null);
-      localStorage.removeItem('user_email');
-      localStorage.removeItem('user_name');
-    }
+    return new Promise<void>((resolve) => {
+      setTimeout(() => {
+        setUser(null);
+        localStorage.removeItem('current_user_id');
+        resolve();
+      }, 200);
+    });
   };
 
   return (

@@ -174,6 +174,7 @@ function FilterEditor({ filter, labels, onSave, onCancel, onDelete }: FilterEdit
   const [name, setName] = useState(filter?.name || '')
   const [enabled, setEnabled] = useState(filter?.enabled ?? true)
   const [matchAll, setMatchAll] = useState(filter?.matchAll ?? true)
+  const [priority, setPriority] = useState(filter?.priority ?? 0)
   const [conditions, setConditions] = useState<FilterCondition[]>(
     filter?.conditions || [
       {
@@ -237,6 +238,7 @@ function FilterEditor({ filter, labels, onSave, onCancel, onDelete }: FilterEdit
       matchAll,
       conditions,
       actions,
+      priority,
     })
   }
 

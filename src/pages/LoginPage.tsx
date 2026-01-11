@@ -120,7 +120,8 @@ export function LoginPage({ onSwitchToRegister, onSwitchToReset }: LoginPageProp
         </Card>
 
         <div className="mt-6 text-center text-xs text-gray-500">
-          <p>For testing, use any email and password "123"</p>
+          <p>Test account: test@mailforge.app / 123</p>
+          <p className="mt-1">Or register a new account</p>
         </div>
       </div>
     </div>
