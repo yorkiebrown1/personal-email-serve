@@ -50,3 +50,29 @@ export interface EmailSettings {
 }
 
 export type FolderType = 'inbox' | 'starred' | 'sent' | 'drafts' | 'trash' | 'archive' | 'label'
+
+export type FilterConditionType = 'from' | 'to' | 'subject' | 'body' | 'hasAttachment'
+export type FilterMatchType = 'contains' | 'equals' | 'startsWith' | 'endsWith' | 'notContains'
+
+export interface FilterCondition {
+  id: string
+  type: FilterConditionType
+  matchType: FilterMatchType
+  value: string
+}
+
+export interface FilterAction {
+  type: 'markAsRead' | 'star' | 'archive' | 'delete' | 'addLabel' | 'markAsImportant' | 'moveToFolder'
+  value?: string
+}
+
+export interface EmailFilter {
+  id: string
+  name: string
+  enabled: boolean
+  conditions: FilterCondition[]
+  matchAll: boolean
+  actions: FilterAction[]
+  createdAt: number
+  lastModified: number
+}

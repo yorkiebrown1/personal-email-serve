@@ -7,12 +7,16 @@ import { EmailReader } from '@/components/EmailReader'
 import { ComposeDialog } from '@/components/ComposeDialog'
 import { SettingsDialog } from '@/components/SettingsDialog'
 import { LabelManager } from '@/components/LabelManager'
-import { Email, Label, EmailSettings } from '@/lib/types'
+import { FilterManager } from '@/components/FilterManager'
+import { SampleEmailGenerator } from '@/components/SampleEmailGenerator'
+import { Email, Label, EmailSettings, EmailFilter } from '@/lib/types'
 import { searchEmails, filterEmailsByFolder, getUnreadCount } from '@/lib/email-utils'
+import { processEmailWithFilters } from '@/lib/filter-utils'
 
 function App() {
   const [emails, setEmails] = useKV<Email[]>('emails', [])
   const [labels, setLabels] = useKV<Label[]>('labels', [])
+  const [filters, setFilters] = useKV<EmailFilter[]>('filters', [])
   const [settings, setSettings] = useKV<EmailSettings>('settings', {
     displayDensity: 'comfortable',
     conversationView: true,
@@ -35,6 +39,8 @@ function App() {
   const [composeOpen, setComposeOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [labelManagerOpen, setLabelManagerOpen] = useState(false)
+  const [filterManagerOpen, setFilterManagerOpen] = useState(false)
+  const [sampleGeneratorOpen, setSampleGeneratorOpen] = useState(false)
 
   const filteredEmails = useMemo(() => {
     if (!emails) return []
@@ -129,7 +135,7 @@ function App() {
     subject: string
     body: string
   }) => {
-    const newEmail: Email = {
+    let newEmail: Email = {
       id: `email-${Date.now()}`,
       from: {
         name: 'Me',
@@ -149,6 +155,8 @@ function App() {
       folder: 'sent',
       hasAttachments: false
     }
+
+    newEmail = processEmailWithFilters(newEmail, filters || [])
 
     setEmails((current) => [newEmail, ...(current || [])])
   }
@@ -185,6 +193,45 @@ function App() {
     setSelectedEmailId(undefined)
   }
 
+  const handleCreateFilter = (filterData: Omit<EmailFilter, 'id' | 'createdAt' | 'lastModified'>) => {
+    const newFilter: EmailFilter = {
+      ...filterData,
+      id: `filter-${Date.now()}`,
+      createdAt: Date.now(),
+      lastModified: Date.now(),
+    }
+    setFilters((current) => [...(current || []), newFilter])
+  }
+
+  const handleUpdateFilter = (id: string, updates: Partial<EmailFilter>) => {
+    setFilters((current) =>
+      (current || []).map((filter) =>
+        filter.id === id
+          ? { ...filter, ...updates, lastModified: Date.now() }
+          : filter
+      )
+    )
+  }
+
+  const handleDeleteFilter = (id: string) => {
+    setFilters((current) => (current || []).filter((f) => f.id !== id))
+  }
+
+  const handleToggleFilter = (id: string, enabled: boolean) => {
+    setFilters((current) =>
+      (current || []).map((filter) =>
+        filter.id === id ? { ...filter, enabled, lastModified: Date.now() } : filter
+      )
+    )
+  }
+
+  const handleGenerateSampleEmails = (sampleEmails: Email[]) => {
+    const processedEmails = sampleEmails.map(email => 
+      processEmailWithFilters(email, filters || [])
+    )
+    setEmails((current) => [...processedEmails, ...(current || [])])
+  }
+
   const folderName = currentFolder === 'label' && currentLabelId
     ? (labels || []).find((l) => l.id === currentLabelId)?.name || 'Label'
     : currentFolder
@@ -200,6 +247,8 @@ function App() {
         labels={labels || []}
         unreadCounts={unreadCounts}
         onCreateLabel={() => setLabelManagerOpen(true)}
+        onManageFilters={() => setFilterManagerOpen(true)}
+        onGenerateSamples={() => setSampleGeneratorOpen(true)}
       />
 
       <div className="flex-1">
@@ -263,6 +312,23 @@ function App() {
         labels={labels || []}
         onCreateLabel={handleCreateLabel}
         onDeleteLabel={handleDeleteLabel}
+      />
+
+      <FilterManager
+        open={filterManagerOpen}
+        onClose={() => setFilterManagerOpen(false)}
+        filters={filters || []}
+        labels={labels || []}
+        onCreateFilter={handleCreateFilter}
+        onUpdateFilter={handleUpdateFilter}
+        onDeleteFilter={handleDeleteFilter}
+        onToggleFilter={handleToggleFilter}
+      />
+
+      <SampleEmailGenerator
+        open={sampleGeneratorOpen}
+        onClose={() => setSampleGeneratorOpen(false)}
+        onGenerateEmails={handleGenerateSampleEmails}
       />
 
       <Toaster />

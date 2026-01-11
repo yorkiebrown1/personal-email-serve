@@ -11,7 +11,9 @@ import {
   Archive,
   Tag,
   Gear,
-  Plus
+  Plus,
+  Funnel,
+  Sparkle
 } from '@phosphor-icons/react'
 import { Label } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -25,6 +27,8 @@ interface EmailSidebarProps {
   labels: Label[]
   unreadCounts: Record<string, number>
   onCreateLabel: () => void
+  onManageFilters: () => void
+  onGenerateSamples: () => void
 }
 
 export function EmailSidebar({
@@ -35,7 +39,9 @@ export function EmailSidebar({
   onSettingsClick,
   labels,
   unreadCounts,
-  onCreateLabel
+  onCreateLabel,
+  onManageFilters,
+  onGenerateSamples
 }: EmailSidebarProps) {
   const mainFolders = [
     { id: 'inbox', label: 'Inbox', icon: Tray, count: unreadCounts.inbox || 0 },
@@ -149,7 +155,24 @@ export function EmailSidebar({
         </div>
       </ScrollArea>
 
-      <div className="border-t p-2">
+      <div className="border-t p-2 space-y-1">
+        <Button
+          variant="ghost"
+          className="w-full justify-start gap-3 px-3 text-muted-foreground hover:text-foreground"
+          onClick={onGenerateSamples}
+          size="sm"
+        >
+          <Sparkle size={18} />
+          <span className="text-xs">Generate Test Emails</span>
+        </Button>
+        <Button
+          variant="ghost"
+          className="w-full justify-start gap-3 px-3"
+          onClick={onManageFilters}
+        >
+          <Funnel size={20} />
+          Filters & Rules
+        </Button>
         <Button
           variant="ghost"
           className="w-full justify-start gap-3 px-3"

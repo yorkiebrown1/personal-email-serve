@@ -68,6 +68,13 @@ This is a full-featured email client with multiple views (inbox, sent, drafts, s
 - **Progression**: Click star → Icon fills → Email added to starred folder → Click again to unstar
 - **Success criteria**: Star state persists, starred folder updates instantly
 
+### Filters & Rules
+- **Functionality**: Create custom filters with conditions (from, to, subject, body, attachments) and automated actions (mark read, star, label, archive, delete)
+- **Purpose**: Automatically organize incoming emails based on user-defined rules
+- **Trigger**: Click "Filters & Rules" in sidebar
+- **Progression**: Open filter manager → Create new filter → Define conditions (match all/any) → Set actions → Save → Emails automatically processed → View/edit/disable filters
+- **Success criteria**: Filters persist in KV storage, apply to new emails automatically, can be toggled on/off, conditions combine correctly (AND/OR logic)
+
 ## Edge Case Handling
 
 - **Empty States**: Show helpful illustrations and action prompts when inbox, sent, drafts, or search results are empty
@@ -78,6 +85,9 @@ This is a full-featured email client with multiple views (inbox, sent, drafts, s
 - **Rapid Actions**: Debounce search input, prevent double-sends with loading states
 - **Mobile Gestures**: Swipe to archive/delete on mobile with visual feedback and undo option
 - **Offline Indicators**: Show when data is being loaded or saved to KV storage
+- **Filter Conflicts**: When multiple filters match, all actions are applied in order of filter creation
+- **Empty Filter Conditions**: Require at least one condition and one action before saving a filter
+- **Disabled Filters**: Clearly indicate disabled filters and allow quick toggle without editing
 
 ## Design Direction
 
@@ -123,18 +133,18 @@ Animations should enhance spatial awareness and provide satisfying feedback whil
 - **Components**: 
   - **Sidebar**: Custom sidebar with collapsible sections for primary navigation (Inbox, Starred, Sent, Drafts) and labels
   - **Button**: Primary actions (Compose), secondary (Reply, Forward), ghost (list actions)
-  - **Sheet/Dialog**: Compose email interface (Sheet on mobile, Dialog on desktop)
-  - **Input**: Search bar with icon, email composition fields
+  - **Sheet/Dialog**: Compose email interface (Sheet on mobile, Dialog on desktop), Filter manager
+  - **Input**: Search bar with icon, email composition fields, filter condition values
   - **Textarea**: Email body composition
   - **Checkbox**: Email selection in list view, settings toggles
-  - **Badge**: Labels, unread counts
+  - **Badge**: Labels, unread counts, filter status indicators
   - **Avatar**: Sender avatars with fallback initials
   - **Dropdown Menu**: Bulk actions menu, email actions (more options)
   - **Tabs**: Settings categories
-  - **Switch**: Toggle settings
-  - **Select**: Dropdown filters in search
+  - **Switch**: Toggle settings, enable/disable filters
+  - **Select**: Dropdown filters in search, filter condition types, filter actions
   - **Separator**: Visual division in sidebar and settings
-  - **Scroll Area**: Email list and reader content
+  - **Scroll Area**: Email list and reader content, filter list
   - **Popover**: Label picker, quick actions
   - **Command**: Quick keyboard shortcuts dialog (Cmd+K)
   - **Tooltip**: Icon button explanations
@@ -146,6 +156,7 @@ Animations should enhance spatial awareness and provide satisfying feedback whil
   - Rich text editor toolbar for email composition
   - Custom label color picker component
   - Mobile-optimized swipe gesture handler for archive/delete
+  - Custom filter editor with dynamic condition and action builders
 
 - **States**:
   - Buttons: Distinct hover (slight lift + color shift), active (press down), disabled (opacity 40%)
@@ -170,6 +181,10 @@ Animations should enhance spatial awareness and provide satisfying feedback whil
   - Attachment: Paperclip
   - Mark Read/Unread: Envelope/EnvelopeOpen
   - Important: Warning or Exclamation
+  - Filters: Funnel
+  - Add: Plus
+  - Remove: X or Trash
+  - Confirm: Check
 
 - **Spacing**: 
   - Container padding: p-6 (desktop), p-4 (mobile)
