@@ -33,6 +33,8 @@ interface EmailListViewProps {
   onSearchChange: (query: string) => void
   folderName: string
   labels?: Label[]
+  onRefresh?: () => void
+  onMarkAllAsRead?: () => void
 }
 
 export function EmailListView({
@@ -46,7 +48,9 @@ export function EmailListView({
   searchQuery,
   onSearchChange,
   folderName,
-  labels
+  labels,
+  onRefresh,
+  onMarkAllAsRead
 }: EmailListViewProps) {
   const [showCheckboxes] = useState(selectedIds.length > 0)
   const allSelected = emails.length > 0 && selectedIds.length === emails.length
@@ -122,9 +126,15 @@ export function EmailListView({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem>Select all</DropdownMenuItem>
-                <DropdownMenuItem>Mark all as read</DropdownMenuItem>
-                <DropdownMenuItem>Refresh</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onSelectAll(true)}>
+                  Select all
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onMarkAllAsRead?.()}>
+                  Mark all as read
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onRefresh?.()}>
+                  Refresh
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </>

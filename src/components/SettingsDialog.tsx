@@ -18,7 +18,7 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { EmailSettings, Email, Label as EmailLabel } from '@/lib/types'
-import { Globe, Lock, HardDrives, Info, CheckCircle, XCircle, Warning, CircleNotch } from '@phosphor-icons/react'
+import { Globe, Lock, HardDrives, Info, CheckCircle, XCircle, Warning, CircleNotch, User } from '@phosphor-icons/react'
 import { ImportExportManager } from '@/components/ImportExportManager'
 import { 
   validateCustomDomainSettings, 
@@ -28,6 +28,7 @@ import {
   type ValidationError 
 } from '@/lib/domain-validation'
 import { toast } from 'sonner'
+import { useAuth } from '@/contexts/AuthContext'
 
 interface SettingsDialogProps {
   open: boolean
@@ -48,12 +49,94 @@ export function SettingsDialog({
   labels = [],
   onImportEmails
 }: SettingsDialogProps) {
+  const { user } = useAuth()
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([])
   const [isTesting, setIsTesting] = useState<'smtp' | 'imap' | 'both' | null>(null)
   const [testResults, setTestResults] = useState<{
     smtp?: { success: boolean; message: string }
     imap?: { success: boolean; message: string }
   }>({})
+  const [accountEmail, setAccountEmail] = useState('')
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+
+  useEffect(() => {
+    if (user?.email) {
+      setAccountEmail(user.email)
+    }
+  }, [user])
+
+  const handleUpdateAccount = async () => {
+    if (newPassword && newPassword !== confirmPassword) {
+      toast.error('Password Mismatch', {
+        description: 'New password and confirmation do not match.'
+      })
+      return
+    }
+
+    if (newPassword && !currentPassword) {
+      toast.error('Current Password Required', {
+        description: 'Please enter your current password to change it.'
+      })
+      return
+    }
+
+    if (!accountEmail || !accountEmail.includes('@')) {
+      toast.error('Invalid Email', {
+        description: 'Please enter a valid email address.'
+      })
+      return
+    }
+
+    try {
+      const currentUserId = localStorage.getItem('current_user_id')
+      if (!currentUserId) {
+        toast.error('Not Logged In', {
+          description: 'Please log in to update account settings.'
+        })
+        return
+      }
+
+      const userKey = `user_${currentUserId}`
+      const storedUser = localStorage.getItem(userKey)
+      if (!storedUser) {
+        toast.error('User Not Found', {
+          description: 'Could not find user data.'
+        })
+        return
+      }
+
+      const userData = JSON.parse(storedUser)
+
+      if (newPassword && userData.password !== currentPassword) {
+        toast.error('Incorrect Password', {
+          description: 'Current password is incorrect.'
+        })
+        return
+      }
+
+      const updatedUser = {
+        ...userData,
+        email: accountEmail,
+        ...(newPassword && { password: newPassword })
+      }
+
+      localStorage.setItem(userKey, JSON.stringify(updatedUser))
+      
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+
+      toast.success('Account Updated', {
+        description: 'Your account settings have been updated successfully.'
+      })
+    } catch (error) {
+      toast.error('Update Failed', {
+        description: 'Failed to update account settings.'
+      })
+    }
+  }
 
   const updateSettings = (updates: Partial<EmailSettings>) => {
     onSettingsChange({ ...settings, ...updates })
@@ -180,8 +263,9 @@ export function SettingsDialog({
         </DialogHeader>
 
         <Tabs defaultValue="general" className="h-full">
-          <TabsList className="grid w-full grid-cols-6">
+          <TabsList className="grid w-full grid-cols-7">
             <TabsTrigger value="general">General</TabsTrigger>
+            <TabsTrigger value="account">Account</TabsTrigger>
             <TabsTrigger value="domain">Domain</TabsTrigger>
             <TabsTrigger value="signature">Signature</TabsTrigger>
             <TabsTrigger value="vacation">Vacation</TabsTrigger>
@@ -289,6 +373,82 @@ export function SettingsDialog({
                       <SelectItem value="100">100</SelectItem>
                     </SelectContent>
                   </Select>
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="account" className="space-y-6 pt-4">
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <User className="text-accent" size={18} />
+                  <h3 className="text-lg font-semibold">Account Information</h3>
+                </div>
+
+                <Alert>
+                  <Info className="h-4 w-4" />
+                  <AlertDescription>
+                    Manage your account credentials. Your password is stored locally in your browser.
+                  </AlertDescription>
+                </Alert>
+
+                <div className="space-y-2">
+                  <Label htmlFor="account-email">Email Address</Label>
+                  <Input
+                    id="account-email"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={accountEmail}
+                    onChange={(e) => setAccountEmail(e.target.value)}
+                  />
+                  <div className="text-sm text-muted-foreground">
+                    Your account email address
+                  </div>
+                </div>
+
+                <Separator />
+
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Change Password</h3>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="current-password">Current Password</Label>
+                    <Input
+                      id="current-password"
+                      type="password"
+                      placeholder="••••••••"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="new-password">New Password</Label>
+                    <Input
+                      id="new-password"
+                      type="password"
+                      placeholder="••••••••"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                    />
+                    <div className="text-sm text-muted-foreground">
+                      Leave blank to keep current password
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="confirm-password">Confirm New Password</Label>
+                    <Input
+                      id="confirm-password"
+                      type="password"
+                      placeholder="••••••••"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                    />
+                  </div>
+
+                  <Button onClick={handleUpdateAccount} className="w-full">
+                    Update Account
+                  </Button>
                 </div>
               </div>
             </TabsContent>

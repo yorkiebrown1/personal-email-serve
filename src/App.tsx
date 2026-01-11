@@ -178,6 +178,23 @@ function App() {
     setSelectedIds([])
   }
 
+  const handleMarkAllAsRead = () => {
+    setEmails((current) =>
+      (current || []).map((email) => {
+        if (filteredEmails.find(e => e.id === email.id)) {
+          return { ...email, read: true }
+        }
+        return email
+      })
+    )
+  }
+
+  const handleRefresh = () => {
+    setSearchQuery('')
+    setSelectedIds([])
+    setSelectedEmailId(undefined)
+  }
+
   const handleSendEmail = (emailData: {
     to: string[]
     cc: string[]
@@ -376,6 +393,8 @@ function App() {
             onSearchChange={setSearchQuery}
             folderName={folderName}
             labels={labels || []}
+            onRefresh={handleRefresh}
+            onMarkAllAsRead={handleMarkAllAsRead}
           />
         )}
       </div>
