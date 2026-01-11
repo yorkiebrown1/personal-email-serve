@@ -1,5 +1,273 @@
+import { useState, useMemo } from 'react'
+import { useKV } from '@github/spark/hooks'
+import { Toaster } from '@/components/ui/sonner'
+import { EmailSidebar } from '@/components/EmailSidebar'
+import { EmailListView } from '@/components/EmailListView'
+import { EmailReader } from '@/components/EmailReader'
+import { ComposeDialog } from '@/components/ComposeDialog'
+import { SettingsDialog } from '@/components/SettingsDialog'
+import { LabelManager } from '@/components/LabelManager'
+import { Email, Label, EmailSettings } from '@/lib/types'
+import { searchEmails, filterEmailsByFolder, getUnreadCount } from '@/lib/email-utils'
+
 function App() {
-    return <div></div>
+  const [emails, setEmails] = useKV<Email[]>('emails', [])
+  const [labels, setLabels] = useKV<Label[]>('labels', [])
+  const [settings, setSettings] = useKV<EmailSettings>('settings', {
+    displayDensity: 'comfortable',
+    conversationView: true,
+    readingPane: false,
+    emailsPerPage: 50,
+    autoAdvance: 'archive',
+    signature: '',
+    vacationResponder: {
+      enabled: false,
+      subject: '',
+      message: ''
+    }
+  })
+
+  const [currentFolder, setCurrentFolder] = useState('inbox')
+  const [currentLabelId, setCurrentLabelId] = useState<string>()
+  const [selectedEmailId, setSelectedEmailId] = useState<string>()
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [searchQuery, setSearchQuery] = useState('')
+  const [composeOpen, setComposeOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [labelManagerOpen, setLabelManagerOpen] = useState(false)
+
+  const filteredEmails = useMemo(() => {
+    if (!emails) return []
+    let result = filterEmailsByFolder(emails, currentFolder, currentLabelId)
+    if (searchQuery) {
+      result = searchEmails(result, searchQuery)
+    }
+    return result.sort((a, b) => b.timestamp - a.timestamp)
+  }, [emails, currentFolder, currentLabelId, searchQuery])
+
+  const selectedEmail = useMemo(() => {
+    if (!emails) return undefined
+    return emails.find((e) => e.id === selectedEmailId)
+  }, [emails, selectedEmailId])
+
+  const unreadCounts = useMemo(() => {
+    if (!emails || !labels) return {}
+    const counts: Record<string, number> = {
+      inbox: getUnreadCount(emails, 'inbox'),
+      starred: getUnreadCount(emails, 'starred'),
+      drafts: getUnreadCount(emails, 'drafts')
+    }
+    labels.forEach((label) => {
+      counts[`label-${label.id}`] = getUnreadCount(emails, 'label', label.id)
+    })
+    return counts
+  }, [emails, labels])
+
+  const handleFolderChange = (folder: string, labelId?: string) => {
+    setCurrentFolder(folder)
+    setCurrentLabelId(labelId)
+    setSelectedEmailId(undefined)
+    setSelectedIds([])
+    setSearchQuery('')
+  }
+
+  const handleOpenEmail = (id: string) => {
+    setSelectedEmailId(id)
+    setEmails((current) =>
+      (current || []).map((email) =>
+        email.id === id ? { ...email, read: true } : email
+      )
+    )
+  }
+
+  const handleStarToggle = (id: string) => {
+    setEmails((current) =>
+      (current || []).map((email) =>
+        email.id === id ? { ...email, starred: !email.starred } : email
+      )
+    )
+  }
+
+  const handleSelectEmail = (id: string) => {
+    setSelectedIds((current) =>
+      current.includes(id)
+        ? current.filter((i) => i !== id)
+        : [...current, id]
+    )
+  }
+
+  const handleSelectAll = (checked: boolean) => {
+    setSelectedIds(checked ? filteredEmails.map((e) => e.id) : [])
+  }
+
+  const handleBulkAction = (action: 'archive' | 'delete' | 'markRead' | 'markUnread' | 'label') => {
+    setEmails((current) =>
+      (current || []).map((email) => {
+        if (!selectedIds.includes(email.id)) return email
+
+        switch (action) {
+          case 'archive':
+            return { ...email, folder: 'archive' as const }
+          case 'delete':
+            return { ...email, folder: 'trash' as const }
+          case 'markRead':
+            return { ...email, read: true }
+          case 'markUnread':
+            return { ...email, read: false }
+          default:
+            return email
+        }
+      })
+    )
+    setSelectedIds([])
+  }
+
+  const handleSendEmail = (emailData: {
+    to: string[]
+    cc: string[]
+    bcc: string[]
+    subject: string
+    body: string
+  }) => {
+    const newEmail: Email = {
+      id: `email-${Date.now()}`,
+      from: {
+        name: 'Me',
+        email: 'me@mailforge.app'
+      },
+      to: emailData.to,
+      cc: emailData.cc,
+      bcc: emailData.bcc,
+      subject: emailData.subject,
+      body: emailData.body.replace(/\n/g, '<br>'),
+      snippet: emailData.body.substring(0, 100),
+      timestamp: Date.now(),
+      read: true,
+      starred: false,
+      important: false,
+      labels: [],
+      folder: 'sent',
+      hasAttachments: false
+    }
+
+    setEmails((current) => [newEmail, ...(current || [])])
+  }
+
+  const handleCreateLabel = (name: string, color: string) => {
+    const newLabel: Label = {
+      id: `label-${Date.now()}`,
+      name,
+      color
+    }
+    setLabels((current) => [...(current || []), newLabel])
+  }
+
+  const handleDeleteLabel = (id: string) => {
+    setLabels((current) => (current || []).filter((l) => l.id !== id))
+    setEmails((current) =>
+      (current || []).map((email) => ({
+        ...email,
+        labels: email.labels.filter((labelId) => labelId !== id)
+      }))
+    )
+  }
+
+  const handleEmailAction = (action: 'archive' | 'delete') => {
+    if (!selectedEmailId) return
+
+    setEmails((current) =>
+      (current || []).map((email) =>
+        email.id === selectedEmailId
+          ? { ...email, folder: action === 'archive' ? 'archive' : 'trash' }
+          : email
+      )
+    )
+    setSelectedEmailId(undefined)
+  }
+
+  const folderName = currentFolder === 'label' && currentLabelId
+    ? (labels || []).find((l) => l.id === currentLabelId)?.name || 'Label'
+    : currentFolder
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-background">
+      <EmailSidebar
+        currentFolder={currentFolder}
+        currentLabelId={currentLabelId}
+        onFolderChange={handleFolderChange}
+        onComposeClick={() => setComposeOpen(true)}
+        onSettingsClick={() => setSettingsOpen(true)}
+        labels={labels || []}
+        unreadCounts={unreadCounts}
+        onCreateLabel={() => setLabelManagerOpen(true)}
+      />
+
+      <div className="flex-1">
+        {selectedEmail ? (
+          <EmailReader
+            email={selectedEmail}
+            labels={labels || []}
+            onBack={() => setSelectedEmailId(undefined)}
+            onReply={() => {
+              setComposeOpen(true)
+            }}
+            onForward={() => setComposeOpen(true)}
+            onArchive={() => handleEmailAction('archive')}
+            onDelete={() => handleEmailAction('delete')}
+            onStarToggle={() => handleStarToggle(selectedEmail.id)}
+          />
+        ) : (
+          <EmailListView
+            emails={filteredEmails}
+            selectedIds={selectedIds}
+            onSelectEmail={handleSelectEmail}
+            onSelectAll={handleSelectAll}
+            onOpenEmail={handleOpenEmail}
+            onStarToggle={handleStarToggle}
+            onBulkAction={handleBulkAction}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            folderName={folderName}
+          />
+        )}
+      </div>
+
+      <ComposeDialog
+        open={composeOpen}
+        onClose={() => setComposeOpen(false)}
+        onSend={handleSendEmail}
+      />
+
+      <SettingsDialog
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        settings={settings || {
+          displayDensity: 'comfortable',
+          conversationView: true,
+          readingPane: false,
+          emailsPerPage: 50,
+          autoAdvance: 'archive',
+          signature: '',
+          vacationResponder: {
+            enabled: false,
+            subject: '',
+            message: ''
+          }
+        }}
+        onSettingsChange={setSettings}
+      />
+
+      <LabelManager
+        open={labelManagerOpen}
+        onClose={() => setLabelManagerOpen(false)}
+        labels={labels || []}
+        onCreateLabel={handleCreateLabel}
+        onDeleteLabel={handleDeleteLabel}
+      />
+
+      <Toaster />
+    </div>
+  )
 }
 
 export default App
