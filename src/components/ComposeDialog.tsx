@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Label } from '@/components/ui/label'
 import { PaperPlaneRight, X, Paperclip } from '@phosphor-icons/react'
 import { toast } from 'sonner'
+import { UndoSendToast } from '@/components/UndoSendToast'
 
 interface ComposeDialogProps {
   open: boolean
@@ -17,13 +18,14 @@ interface ComposeDialogProps {
     subject: string
     body: string
   }) => void
+  undoSendDelay?: number
   replyTo?: {
     to: string
     subject: string
   }
 }
 
-export function ComposeDialog({ open, onClose, onSend, replyTo }: ComposeDialogProps) {
+export function ComposeDialog({ open, onClose, onSend, undoSendDelay = 10, replyTo }: ComposeDialogProps) {
   const [to, setTo] = useState('')
   const [cc, setCc] = useState('')
   const [bcc, setBcc] = useState('')
@@ -31,6 +33,7 @@ export function ComposeDialog({ open, onClose, onSend, replyTo }: ComposeDialogP
   const [body, setBody] = useState('')
   const [showCc, setShowCc] = useState(false)
   const [showBcc, setShowBcc] = useState(false)
+  const undoToastIdRef = useRef<string | number | undefined>(undefined)
 
   useEffect(() => {
     if (replyTo) {
@@ -50,13 +53,13 @@ export function ComposeDialog({ open, onClose, onSend, replyTo }: ComposeDialogP
       return
     }
 
-    onSend({
+    const emailData = {
       to: to.split(',').map((e) => e.trim()).filter(Boolean),
       cc: cc.split(',').map((e) => e.trim()).filter(Boolean),
       bcc: bcc.split(',').map((e) => e.trim()).filter(Boolean),
       subject: subject.trim(),
       body: body.trim()
-    })
+    }
 
     setTo('')
     setCc('')
@@ -65,9 +68,33 @@ export function ComposeDialog({ open, onClose, onSend, replyTo }: ComposeDialogP
     setBody('')
     setShowCc(false)
     setShowBcc(false)
-    
-    toast.success('Email sent successfully')
     onClose()
+
+    let cancelled = false
+
+    undoToastIdRef.current = toast.custom(
+      (toastId) => (
+        <UndoSendToast
+          duration={undoSendDelay}
+          onUndo={() => {
+            cancelled = true
+            toast.dismiss(toastId)
+            toast.info('Email cancelled')
+          }}
+          onComplete={() => {
+            if (!cancelled) {
+              onSend(emailData)
+              toast.success('Email sent successfully')
+            }
+            toast.dismiss(toastId)
+          }}
+        />
+      ),
+      {
+        duration: undoSendDelay * 1000,
+        position: 'bottom-center'
+      }
+    )
   }
 
   const handleClose = () => {

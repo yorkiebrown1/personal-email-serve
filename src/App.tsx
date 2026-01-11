@@ -24,6 +24,7 @@ function App() {
     emailsPerPage: 50,
     autoAdvance: 'archive',
     signature: '',
+    undoSendDelay: 10,
     vacationResponder: {
       enabled: false,
       subject: '',
@@ -285,6 +286,7 @@ function App() {
         open={composeOpen}
         onClose={() => setComposeOpen(false)}
         onSend={handleSendEmail}
+        undoSendDelay={settings?.undoSendDelay || 10}
       />
 
       <SettingsDialog
@@ -297,6 +299,7 @@ function App() {
           emailsPerPage: 50,
           autoAdvance: 'archive',
           signature: '',
+          undoSendDelay: 10,
           vacationResponder: {
             enabled: false,
             subject: '',

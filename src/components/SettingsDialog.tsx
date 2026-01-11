@@ -90,6 +90,29 @@ export function SettingsDialog({
                 <h3 className="text-lg font-semibold">Behavior</h3>
                 
                 <div className="space-y-2">
+                  <Label>Undo send</Label>
+                  <Select
+                    value={settings.undoSendDelay.toString()}
+                    onValueChange={(value) =>
+                      updateSettings({ undoSendDelay: parseInt(value) as 5 | 10 | 20 | 30 })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="5">5 seconds</SelectItem>
+                      <SelectItem value="10">10 seconds</SelectItem>
+                      <SelectItem value="20">20 seconds</SelectItem>
+                      <SelectItem value="30">30 seconds</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <div className="text-sm text-muted-foreground">
+                    Set how long you have to cancel an email after sending
+                  </div>
+                </div>
+
+                <div className="space-y-2">
                   <Label>After archiving or deleting</Label>
                   <Select
                     value={settings.autoAdvance}

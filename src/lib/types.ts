@@ -40,6 +40,7 @@ export interface EmailSettings {
   emailsPerPage: number
   autoAdvance: 'archive' | 'delete' | 'none'
   signature: string
+  undoSendDelay: 5 | 10 | 20 | 30
   vacationResponder: {
     enabled: boolean
     subject: string
