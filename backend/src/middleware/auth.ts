@@ -1,4 +1,4 @@
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions } from 'jsonwebtoken';
 import { Request, Response, NextFunction } from 'express';
 
 const JWT_SECRET = process.env.JWT_SECRET!;
@@ -32,10 +32,10 @@ export function authenticateToken(
   }
 }
 
-export function generateToken(userId: number, expiresIn: string = '7d'): string {
-  return jwt.sign({ userId }, JWT_SECRET, { expiresIn });
+export function generateToken(userId: number, expiresIn = '7d'): string {
+  return jwt.sign({ userId }, JWT_SECRET, { expiresIn } as SignOptions);
 }
 
 export function generateRefreshToken(userId: number): string {
-  return jwt.sign({ userId }, JWT_SECRET, { expiresIn: '30d' });
+  return jwt.sign({ userId }, JWT_SECRET, { expiresIn: '30d' } as SignOptions);
 }

@@ -35,7 +35,7 @@ vacationQueue.process(async (job) => {
       return { status: 'skipped', reason: 'Not configured' };
     }
 
-    const config = settings.vacationResponder as VacationResponderConfig;
+    const config = settings.vacationResponder as unknown as VacationResponderConfig;
 
     // Check if vacation responder is enabled
     if (!config.enabled) {
