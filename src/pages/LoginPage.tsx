@@ -24,9 +24,10 @@ export function LoginPage({ onSwitchToRegister, onSwitchToReset }: LoginPageProp
     setLoading(true);
 
     try {
-      await login(email, password);
+      await login(email.trim(), password);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to login. Please check your credentials.');
+      console.error('Login error:', err);
+      setError(err instanceof Error ? err.message : 'Login failed. Please check your credentials and try again.');
     } finally {
       setLoading(false);
     }
@@ -119,9 +120,13 @@ export function LoginPage({ onSwitchToRegister, onSwitchToReset }: LoginPageProp
           </CardFooter>
         </Card>
 
-        <div className="mt-6 text-center text-xs text-gray-500">
-          <p>Test account: test@mailforge.app / 123</p>
-          <p className="mt-1">Or register a new account</p>
+        <div className="mt-6 text-center text-xs text-gray-500 space-y-2">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+            <p className="font-semibold text-blue-900 mb-1">Test Account Credentials:</p>
+            <p className="text-blue-800">Email: <span className="font-mono bg-white px-2 py-0.5 rounded">test@mailforge.app</span></p>
+            <p className="text-blue-800">Password: <span className="font-mono bg-white px-2 py-0.5 rounded">123</span></p>
+          </div>
+          <p className="mt-2">Or register a new account</p>
         </div>
       </div>
     </div>

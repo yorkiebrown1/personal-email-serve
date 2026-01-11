@@ -44,8 +44,9 @@ export function RegisterPage({ onSwitchToLogin }: RegisterPageProps) {
     setLoading(true);
 
     try {
-      await register(email, password, name || undefined);
+      await register(email.trim(), password, name.trim() || undefined);
     } catch (err) {
+      console.error('Registration error:', err);
       setError(err instanceof Error ? err.message : 'Failed to create account. Please try again.');
     } finally {
       setLoading(false);
