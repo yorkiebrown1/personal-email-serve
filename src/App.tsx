@@ -15,8 +15,10 @@ import { Email, Label, EmailSettings, EmailFilter, SmartLabelConfig } from '@/li
 import { searchEmails, filterEmailsByFolder, getUnreadCount } from '@/lib/email-utils'
 import { processEmailWithFilters } from '@/lib/filter-utils'
 import { getDefaultSmartLabels } from '@/lib/ai-categorization'
+import { useAuth } from '@/contexts/AuthContext'
 
 function App() {
+  const { logout } = useAuth()
   const [emails, setEmails] = useKV<Email[]>('emails', [])
   const [labels, setLabels] = useKV<Label[]>('labels', [])
   const [filters, setFilters] = useKV<EmailFilter[]>('filters', [])
@@ -344,6 +346,7 @@ function App() {
         onGenerateSamples={() => setSampleGeneratorOpen(true)}
         onManageSmartLabels={() => setSmartLabelManagerOpen(true)}
         onMailServerClick={() => setMailServerOpen(true)}
+        onLogout={logout}
       />
 
       <div className="flex-1">

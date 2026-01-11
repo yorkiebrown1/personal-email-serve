@@ -14,7 +14,8 @@ import {
   Plus,
   Funnel,
   Sparkle,
-  HardDrives
+  HardDrives,
+  SignOut
 } from '@phosphor-icons/react'
 import { Label } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -32,6 +33,7 @@ interface EmailSidebarProps {
   onGenerateSamples: () => void
   onManageSmartLabels: () => void
   onMailServerClick: () => void
+  onLogout?: () => void
 }
 
 export function EmailSidebar({
@@ -46,7 +48,8 @@ export function EmailSidebar({
   onManageFilters,
   onGenerateSamples,
   onManageSmartLabels,
-  onMailServerClick
+  onMailServerClick,
+  onLogout
 }: EmailSidebarProps) {
   const mainFolders = [
     { id: 'inbox', label: 'Inbox', icon: Tray, count: unreadCounts.inbox || 0 },
@@ -208,6 +211,16 @@ export function EmailSidebar({
           <Gear size={20} />
           Settings
         </Button>
+        {onLogout && (
+          <Button
+            variant="ghost"
+            className="w-full justify-start gap-3 px-3 text-red-600 hover:text-red-700 hover:bg-red-50"
+            onClick={onLogout}
+          >
+            <SignOut size={20} />
+            Logout
+          </Button>
+        )}
       </div>
     </div>
   )
