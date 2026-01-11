@@ -83,18 +83,29 @@ This is a full-featured email client with multiple views (inbox, sent, drafts, s
 - **Success criteria**: AI categorizes emails with >70% confidence, smart labels persist in KV storage, can toggle auto-apply, custom smart labels can be created with keywords, categorized emails display AI badge with category and confidence level
 
 ### Custom Domain Configuration
-- **Functionality**: Configure custom mail server settings (SMTP/IMAP) for using personal domain email addresses
-- **Purpose**: Prepare configuration for connecting to self-hosted or custom mail servers (DigitalOcean, etc.) when backend infrastructure is in place
+- **Functionality**: Configure custom mail server settings (SMTP/IMAP) with advanced features including authentication method selection, auto-detection of popular email providers, inline validation, connection testing, and security warnings
+- **Purpose**: Prepare comprehensive configuration for connecting to self-hosted or custom mail servers (DigitalOcean, Gmail, Outlook, etc.) when backend infrastructure is in place
 - **Trigger**: Navigate to Settings → Domain tab
-- **Progression**: Open settings → Click Domain tab → Enable custom domain → Enter domain name and display name → Configure SMTP settings (host, port, username, password, encryption) → Configure IMAP settings → Settings saved → Domain badge displays in compose and settings dialogs
-- **Success criteria**: All domain settings persist securely in KV storage, domain badge shows when enabled, clear guidance on common port numbers provided, informational alert explains the configuration purpose
+- **Progression**: Open settings → Click Domain tab → View security note about password storage → Enable custom domain → Enter domain and display name (with inline validation) → Select SMTP auth method (Basic/OAuth2/API Key) → Auto-detection fills in Gmail/Outlook server settings if detected → Configure SMTP settings with real-time validation → Configure IMAP settings with validation → Click "Test Connection" button → View success/failure results with details → Click Done → Validation runs → Settings saved with success toast → Domain badge displays
+- **Success criteria**: All domain settings persist securely in KV storage with security warnings shown, Gmail/Yahoo/Outlook domains auto-detected with setup hints, port numbers validated (1-65535), email formats validated, inline error messages display before save, auth method dropdown works correctly, connection tests provide detailed feedback, save confirmation toast appears, domain badge shows when enabled
 
 ### Mail Server Integration
-- **Functionality**: Test SMTP/IMAP connections, simulate email synchronization, and monitor connection status
-- **Purpose**: Provide interface for validating mail server configuration and simulating backend connectivity for future deployment
+- **Functionality**: Test SMTP/IMAP connections with detailed feedback, simulate email synchronization, and monitor connection status
+- **Purpose**: Provide interface for validating mail server configuration with real connection testing and detailed error messaging for future deployment
 - **Trigger**: Click "Mail Server" in sidebar
-- **Progression**: Open mail server dialog → View connection testing tab → Enter server credentials → Click test → View connection results with latency → Switch to sync tab → Click sync → Watch progress indicator → View sync completion status
-- **Success criteria**: Connection tests validate server settings, provide clear error messages for failures, show realistic latency, sync progress displays folder-by-folder status, last sync time persists in KV storage
+- **Progression**: Open mail server dialog → View connection testing tab → Server credentials auto-loaded from settings → Click "Test SMTP", "Test IMAP", or "Test Both" → Loading indicators show → View connection results (success with green badge or failure with red badge and detailed error) → Results include server info and specific error messages → Switch to sync tab → Click sync → Watch progress indicator → View sync completion status
+- **Success criteria**: Connection tests validate server settings with real timeout simulations, provide specific error messages (missing fields, invalid ports, bad host format), show loading states during tests, display color-coded success/failure alerts, tests prevent submission when fields are incomplete, last sync time persists in KV storage
+
+## Backend Integration Requirements
+
+For production deployment on DigitalOcean:
+- **API Endpoint**: POST /api/settings with JSON payload containing domain configuration
+- **Database Storage**: Credentials stored in PostgreSQL/MySQL with AES-256 encryption
+- **Security**: Server-side password encryption, never store plaintext passwords
+- **Environment Variables**: Encryption keys and secrets managed via .env or credential managers
+- **OAuth2 Support**: Backend handles OAuth flow for Gmail/Microsoft accounts
+- **Connection Testing**: Backend validates real SMTP/IMAP connections using nodemailer/imap libraries
+- **Documentation**: See BACKEND_INTEGRATION.md for complete implementation guide
 
 ### Import/Export Emails
 - **Functionality**: Export all emails and labels as JSON backup, import emails from backup files
@@ -118,6 +129,12 @@ This is a full-featured email client with multiple views (inbox, sent, drafts, s
 - **Disabled Filters**: Clearly indicate disabled filters and allow quick toggle without editing
 - **AI Categorization Errors**: If AI categorization fails, email remains uncategorized without blocking other operations
 - **Low Confidence Categories**: Only display AI category badge when confidence is >70% to avoid misleading users
+- **Invalid Domain Settings**: Inline validation prevents saving with invalid domains, ports outside 1-65535 range, or malformed email addresses
+- **Missing Authentication Credentials**: Validation ensures required fields are filled based on auth method (password for Basic Auth, API key for API Key method)
+- **Connection Test Failures**: Clear error messages explain why connection failed (invalid host, wrong port, authentication failure, etc.)
+- **Gmail App Passwords**: Auto-detection shows prominent alert when Gmail/Yahoo is detected, with links to create app passwords
+- **OAuth2 Without Backend**: Clear message explains OAuth2 requires backend infrastructure for authorization flow
+- **Concurrent Saves**: Toast notifications prevent confusion by confirming when settings are successfully saved
 - **Smart Label Conflicts**: When multiple smart labels match, all are applied to the email
 - **Network Failures During AI Processing**: Show clear error message and allow retry without losing progress
 - **Invalid Domain Configuration**: Validate domain and server addresses for proper format before saving

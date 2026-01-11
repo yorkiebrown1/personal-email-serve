@@ -62,6 +62,9 @@ export interface EmailSettings {
       username: string
       password: string
       encryption: 'none' | 'ssl' | 'tls'
+      authMethod: 'basic' | 'oauth2' | 'apikey'
+      apiKey?: string
+      oauth2Token?: string
     }
     imap: {
       host: string

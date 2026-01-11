@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Label } from '@/components/ui/label'
@@ -17,8 +18,16 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { EmailSettings, Email, Label as EmailLabel } from '@/lib/types'
-import { Globe, Lock, HardDrives, Info } from '@phosphor-icons/react'
+import { Globe, Lock, HardDrives, Info, CheckCircle, XCircle, Warning, CircleNotch } from '@phosphor-icons/react'
 import { ImportExportManager } from '@/components/ImportExportManager'
+import { 
+  validateCustomDomainSettings, 
+  detectDomainPreset, 
+  getDomainFromEmail,
+  testConnection,
+  type ValidationError 
+} from '@/lib/domain-validation'
+import { toast } from 'sonner'
 
 interface SettingsDialogProps {
   open: boolean
@@ -39,9 +48,121 @@ export function SettingsDialog({
   labels = [],
   onImportEmails
 }: SettingsDialogProps) {
+  const [validationErrors, setValidationErrors] = useState<ValidationError[]>([])
+  const [isTesting, setIsTesting] = useState<'smtp' | 'imap' | 'both' | null>(null)
+  const [testResults, setTestResults] = useState<{
+    smtp?: { success: boolean; message: string }
+    imap?: { success: boolean; message: string }
+  }>({})
+
   const updateSettings = (updates: Partial<EmailSettings>) => {
     onSettingsChange({ ...settings, ...updates })
+    setValidationErrors([])
   }
+
+  useEffect(() => {
+    if (settings.customDomain?.enabled && settings.customDomain?.smtp.username) {
+      const domain = getDomainFromEmail(settings.customDomain.smtp.username)
+      const preset = detectDomainPreset(settings.customDomain.smtp.username)
+      
+      if (preset && (
+        !settings.customDomain.smtp.host || 
+        !settings.customDomain.imap.host
+      )) {
+        updateSettings({
+          customDomain: {
+            ...settings.customDomain,
+            smtp: {
+              ...settings.customDomain.smtp,
+              host: settings.customDomain.smtp.host || preset.smtp.host,
+              port: settings.customDomain.smtp.port || preset.smtp.port,
+              encryption: settings.customDomain.smtp.encryption || preset.smtp.encryption
+            },
+            imap: {
+              ...settings.customDomain.imap,
+              host: settings.customDomain.imap.host || preset.imap.host,
+              port: settings.customDomain.imap.port || preset.imap.port,
+              encryption: settings.customDomain.imap.encryption || preset.imap.encryption
+            }
+          }
+        })
+      }
+    }
+  }, [settings.customDomain?.smtp.username])
+
+  const handleTestConnection = async (type: 'smtp' | 'imap' | 'both') => {
+    if (!settings.customDomain) return
+
+    setIsTesting(type)
+    setTestResults({})
+
+    const tests: Array<{ type: 'smtp' | 'imap'; config: any }> = []
+    
+    if (type === 'smtp' || type === 'both') {
+      tests.push({
+        type: 'smtp',
+        config: settings.customDomain.smtp
+      })
+    }
+
+    if (type === 'imap' || type === 'both') {
+      tests.push({
+        type: 'imap',
+        config: settings.customDomain.imap
+      })
+    }
+
+    const results: any = {}
+
+    for (const test of tests) {
+      const result = await testConnection(test.type, test.config)
+      results[test.type] = result
+      
+      if (result.success) {
+        toast.success(result.message, {
+          description: result.details
+        })
+      } else {
+        toast.error(result.message, {
+          description: result.details
+        })
+      }
+    }
+
+    setTestResults(results)
+    setIsTesting(null)
+  }
+
+  const handleDone = () => {
+    if (settings.customDomain?.enabled) {
+      const validation = validateCustomDomainSettings({
+        domain: settings.customDomain.domain,
+        smtp: settings.customDomain.smtp,
+        imap: settings.customDomain.imap
+      })
+
+      if (!validation.isValid) {
+        setValidationErrors(validation.errors)
+        toast.error('Validation Error', {
+          description: 'Please fix the errors before saving.'
+        })
+        return
+      }
+    }
+
+    toast.success('Settings Saved', {
+      description: 'Your settings have been saved successfully.'
+    })
+    onClose()
+  }
+
+  const getErrorForField = (field: string): string | undefined => {
+    return validationErrors.find(e => e.field === field)?.message
+  }
+
+  const detectedPreset = settings.customDomain?.smtp.username 
+    ? detectDomainPreset(settings.customDomain.smtp.username) 
+    : null
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -174,11 +295,33 @@ export function SettingsDialog({
 
             <TabsContent value="domain" className="space-y-6 pt-4">
               <Alert>
-                <Info className="h-4 w-4" />
-                <AlertDescription>
-                  Configure your custom mail server settings here. This is designed for connecting to your own SMTP/IMAP server when you have backend infrastructure in place. Your credentials will be stored securely in browser storage.
+                <Lock className="h-4 w-4" />
+                <AlertDescription className="space-y-2">
+                  <div>
+                    <strong>Security Note:</strong> Passwords are currently stored in browser localStorage. For production use with your DigitalOcean server:
+                  </div>
+                  <ul className="list-disc list-inside text-sm space-y-1 ml-2">
+                    <li>Implement POST to <code className="px-1 py-0.5 bg-muted rounded text-xs">/api/settings</code> as JSON payload</li>
+                    <li>Store credentials in a database with server-side encryption (never plaintext)</li>
+                    <li>Use environment variables or a credential manager (e.g., HashiCorp Vault)</li>
+                    <li>Consider OAuth2 for Gmail/Outlook instead of password authentication</li>
+                  </ul>
                 </AlertDescription>
               </Alert>
+              
+              {detectedPreset?.requiresAppPassword && settings.customDomain?.smtp.username && (
+                <Alert className="border-accent">
+                  <Info className="h-4 w-4 text-accent" />
+                  <AlertDescription>
+                    <strong>Gmail/Yahoo detected!</strong> You'll need to use an App Password instead of your regular password. 
+                    {detectedPreset.setupUrl && (
+                      <a href={detectedPreset.setupUrl} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline ml-1">
+                        Learn how to create one →
+                      </a>
+                    )}
+                  </AlertDescription>
+                </Alert>
+              )}
 
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -200,7 +343,7 @@ export function SettingsDialog({
                             enabled: false,
                             domain: '',
                             displayName: '',
-                            smtp: { host: '', port: 587, username: '', password: '', encryption: 'tls' },
+                            smtp: { host: '', port: 587, username: '', password: '', encryption: 'tls', authMethod: 'basic' },
                             imap: { host: '', port: 993, username: '', password: '', encryption: 'ssl' }
                           }),
                           enabled: checked
@@ -234,7 +377,14 @@ export function SettingsDialog({
                               }
                             })
                           }
+                          className={getErrorForField('domain') ? 'border-destructive' : ''}
                         />
+                        {getErrorForField('domain') && (
+                          <div className="text-sm text-destructive flex items-center gap-1">
+                            <Warning size={14} />
+                            {getErrorForField('domain')}
+                          </div>
+                        )}
                         <div className="text-sm text-muted-foreground">
                           Your custom email domain
                         </div>
@@ -287,7 +437,14 @@ export function SettingsDialog({
                                 }
                               })
                             }
+                            className={getErrorForField('smtp.host') ? 'border-destructive' : ''}
                           />
+                          {getErrorForField('smtp.host') && (
+                            <div className="text-sm text-destructive flex items-center gap-1">
+                              <Warning size={14} />
+                              {getErrorForField('smtp.host')}
+                            </div>
+                          )}
                         </div>
 
                         <div className="space-y-2">
@@ -295,6 +452,8 @@ export function SettingsDialog({
                           <Input
                             id="smtp-port"
                             type="number"
+                            min="1"
+                            max="65535"
                             placeholder="587"
                             value={settings.customDomain?.smtp.port || ''}
                             onChange={(e) =>
@@ -308,7 +467,46 @@ export function SettingsDialog({
                                 }
                               })
                             }
+                            className={getErrorForField('smtp.port') ? 'border-destructive' : ''}
                           />
+                          {getErrorForField('smtp.port') && (
+                            <div className="text-sm text-destructive flex items-center gap-1">
+                              <Warning size={14} />
+                              {getErrorForField('smtp.port')}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="smtp-auth-method">Authentication Method</Label>
+                        <Select
+                          value={settings.customDomain?.smtp.authMethod || 'basic'}
+                          onValueChange={(value: 'basic' | 'oauth2' | 'apikey') =>
+                            updateSettings({
+                              customDomain: {
+                                ...(settings.customDomain!),
+                                smtp: {
+                                  ...(settings.customDomain!.smtp),
+                                  authMethod: value
+                                }
+                              }
+                            })
+                          }
+                        >
+                          <SelectTrigger id="smtp-auth-method">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="basic">Basic Auth (Username/Password)</SelectItem>
+                            <SelectItem value="oauth2">OAuth2 (Gmail/Outlook)</SelectItem>
+                            <SelectItem value="apikey">API Key</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <div className="text-sm text-muted-foreground">
+                          {settings.customDomain?.smtp.authMethod === 'oauth2' && 'Use OAuth2 for Gmail and Microsoft accounts'}
+                          {settings.customDomain?.smtp.authMethod === 'apikey' && 'Use API key for services like SendGrid or Mailgun'}
+                          {settings.customDomain?.smtp.authMethod === 'basic' && 'Standard username and password authentication'}
                         </div>
                       </div>
 
@@ -329,29 +527,84 @@ export function SettingsDialog({
                               }
                             })
                           }
+                          className={getErrorForField('smtp.username') ? 'border-destructive' : ''}
                         />
+                        {getErrorForField('smtp.username') && (
+                          <div className="text-sm text-destructive flex items-center gap-1">
+                            <Warning size={14} />
+                            {getErrorForField('smtp.username')}
+                          </div>
+                        )}
                       </div>
 
-                      <div className="space-y-2">
-                        <Label htmlFor="smtp-password">Password</Label>
-                        <Input
-                          id="smtp-password"
-                          type="password"
-                          placeholder="••••••••"
-                          value={settings.customDomain?.smtp.password || ''}
-                          onChange={(e) =>
-                            updateSettings({
-                              customDomain: {
-                                ...(settings.customDomain!),
-                                smtp: {
-                                  ...(settings.customDomain!.smtp),
-                                  password: e.target.value
+                      {settings.customDomain?.smtp.authMethod === 'basic' && (
+                        <div className="space-y-2">
+                          <Label htmlFor="smtp-password">Password</Label>
+                          <Input
+                            id="smtp-password"
+                            type="password"
+                            placeholder="••••••••"
+                            value={settings.customDomain?.smtp.password || ''}
+                            onChange={(e) =>
+                              updateSettings({
+                                customDomain: {
+                                  ...(settings.customDomain!),
+                                  smtp: {
+                                    ...(settings.customDomain!.smtp),
+                                    password: e.target.value
+                                  }
                                 }
-                              }
-                            })
-                          }
-                        />
-                      </div>
+                              })
+                            }
+                            className={getErrorForField('smtp.password') ? 'border-destructive' : ''}
+                          />
+                          {getErrorForField('smtp.password') && (
+                            <div className="text-sm text-destructive flex items-center gap-1">
+                              <Warning size={14} />
+                              {getErrorForField('smtp.password')}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {settings.customDomain?.smtp.authMethod === 'apikey' && (
+                        <div className="space-y-2">
+                          <Label htmlFor="smtp-apikey">API Key</Label>
+                          <Input
+                            id="smtp-apikey"
+                            type="password"
+                            placeholder="sk-..."
+                            value={settings.customDomain?.smtp.apiKey || ''}
+                            onChange={(e) =>
+                              updateSettings({
+                                customDomain: {
+                                  ...(settings.customDomain!),
+                                  smtp: {
+                                    ...(settings.customDomain!.smtp),
+                                    apiKey: e.target.value
+                                  }
+                                }
+                              })
+                            }
+                            className={getErrorForField('smtp.apiKey') ? 'border-destructive' : ''}
+                          />
+                          {getErrorForField('smtp.apiKey') && (
+                            <div className="text-sm text-destructive flex items-center gap-1">
+                              <Warning size={14} />
+                              {getErrorForField('smtp.apiKey')}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {settings.customDomain?.smtp.authMethod === 'oauth2' && (
+                        <Alert>
+                          <Info className="h-4 w-4" />
+                          <AlertDescription>
+                            OAuth2 authentication requires backend infrastructure to handle the authorization flow. Configure this on your server and provide the access token.
+                          </AlertDescription>
+                        </Alert>
+                      )}
 
                       <div className="space-y-2">
                         <Label htmlFor="smtp-encryption">Encryption</Label>
@@ -407,7 +660,14 @@ export function SettingsDialog({
                                 }
                               })
                             }
+                            className={getErrorForField('imap.host') ? 'border-destructive' : ''}
                           />
+                          {getErrorForField('imap.host') && (
+                            <div className="text-sm text-destructive flex items-center gap-1">
+                              <Warning size={14} />
+                              {getErrorForField('imap.host')}
+                            </div>
+                          )}
                         </div>
 
                         <div className="space-y-2">
@@ -415,6 +675,8 @@ export function SettingsDialog({
                           <Input
                             id="imap-port"
                             type="number"
+                            min="1"
+                            max="65535"
                             placeholder="993"
                             value={settings.customDomain?.imap.port || ''}
                             onChange={(e) =>
@@ -428,7 +690,14 @@ export function SettingsDialog({
                                 }
                               })
                             }
+                            className={getErrorForField('imap.port') ? 'border-destructive' : ''}
                           />
+                          {getErrorForField('imap.port') && (
+                            <div className="text-sm text-destructive flex items-center gap-1">
+                              <Warning size={14} />
+                              {getErrorForField('imap.port')}
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -449,7 +718,14 @@ export function SettingsDialog({
                               }
                             })
                           }
+                          className={getErrorForField('imap.username') ? 'border-destructive' : ''}
                         />
+                        {getErrorForField('imap.username') && (
+                          <div className="text-sm text-destructive flex items-center gap-1">
+                            <Warning size={14} />
+                            {getErrorForField('imap.username')}
+                          </div>
+                        )}
                       </div>
 
                       <div className="space-y-2">
@@ -470,7 +746,14 @@ export function SettingsDialog({
                               }
                             })
                           }
+                          className={getErrorForField('imap.password') ? 'border-destructive' : ''}
                         />
+                        {getErrorForField('imap.password') && (
+                          <div className="text-sm text-destructive flex items-center gap-1">
+                            <Warning size={14} />
+                            {getErrorForField('imap.password')}
+                          </div>
+                        )}
                       </div>
 
                       <div className="space-y-2">
@@ -499,6 +782,92 @@ export function SettingsDialog({
                           </SelectContent>
                         </Select>
                       </div>
+                    </div>
+
+                    <Separator />
+
+                    <div className="space-y-4">
+                      <h3 className="text-lg font-semibold">Test Connection</h3>
+                      <div className="text-sm text-muted-foreground">
+                        Test your SMTP and IMAP server connections before saving
+                      </div>
+
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          onClick={() => handleTestConnection('smtp')}
+                          disabled={isTesting !== null}
+                        >
+                          {isTesting === 'smtp' ? (
+                            <>
+                              <CircleNotch className="animate-spin mr-2" size={16} />
+                              Testing SMTP...
+                            </>
+                          ) : (
+                            <>Test SMTP</>
+                          )}
+                        </Button>
+                        
+                        <Button
+                          variant="outline"
+                          onClick={() => handleTestConnection('imap')}
+                          disabled={isTesting !== null}
+                        >
+                          {isTesting === 'imap' ? (
+                            <>
+                              <CircleNotch className="animate-spin mr-2" size={16} />
+                              Testing IMAP...
+                            </>
+                          ) : (
+                            <>Test IMAP</>
+                          )}
+                        </Button>
+
+                        <Button
+                          variant="default"
+                          onClick={() => handleTestConnection('both')}
+                          disabled={isTesting !== null}
+                        >
+                          {isTesting === 'both' ? (
+                            <>
+                              <CircleNotch className="animate-spin mr-2" size={16} />
+                              Testing Both...
+                            </>
+                          ) : (
+                            <>Test Both</>
+                          )}
+                        </Button>
+                      </div>
+
+                      {(testResults.smtp || testResults.imap) && (
+                        <div className="space-y-2">
+                          {testResults.smtp && (
+                            <Alert className={testResults.smtp.success ? 'border-green-500' : 'border-destructive'}>
+                              {testResults.smtp.success ? (
+                                <CheckCircle className="h-4 w-4 text-green-500" />
+                              ) : (
+                                <XCircle className="h-4 w-4 text-destructive" />
+                              )}
+                              <AlertDescription className="font-semibold">
+                                SMTP: {testResults.smtp.message}
+                              </AlertDescription>
+                            </Alert>
+                          )}
+                          
+                          {testResults.imap && (
+                            <Alert className={testResults.imap.success ? 'border-green-500' : 'border-destructive'}>
+                              {testResults.imap.success ? (
+                                <CheckCircle className="h-4 w-4 text-green-500" />
+                              ) : (
+                                <XCircle className="h-4 w-4 text-destructive" />
+                              )}
+                              <AlertDescription className="font-semibold">
+                                IMAP: {testResults.imap.message}
+                              </AlertDescription>
+                            </Alert>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <div className="rounded-lg bg-muted p-4 space-y-2">
@@ -674,7 +1043,7 @@ export function SettingsDialog({
           </ScrollArea>
 
           <div className="flex justify-end pt-4">
-            <Button onClick={onClose}>Done</Button>
+            <Button onClick={handleDone}>Done</Button>
           </div>
         </Tabs>
       </DialogContent>

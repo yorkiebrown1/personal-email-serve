@@ -43,7 +43,8 @@ function App() {
         port: 587,
         username: '',
         password: '',
-        encryption: 'tls'
+        encryption: 'tls',
+        authMethod: 'basic'
       },
       imap: {
         host: '',
@@ -409,7 +410,8 @@ function App() {
               port: 587,
               username: '',
               password: '',
-              encryption: 'tls'
+              encryption: 'tls',
+              authMethod: 'basic'
             },
             imap: {
               host: '',
@@ -488,7 +490,8 @@ function App() {
               port: 587,
               username: '',
               password: '',
-              encryption: 'tls'
+              encryption: 'tls',
+              authMethod: 'basic'
             },
             imap: {
               host: '',
