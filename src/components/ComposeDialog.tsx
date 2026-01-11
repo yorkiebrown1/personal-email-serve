@@ -475,8 +475,9 @@ export function ComposeDialog({
           )}
 
           <div className="flex items-center justify-between">
+            <div className="flex gap-2">
               <input
-              <input
+                ref={fileInputRef}
                 type="file"
                 multiple
                 className="hidden"
@@ -490,6 +491,7 @@ export function ComposeDialog({
               >
                 <Paperclip size={18} />
               </Button>
+              <Button
                 variant={showSchedule ? "default" : "outline"}
                 size="icon"
                 onClick={() => setShowSchedule(!showSchedule)}
