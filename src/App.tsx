@@ -32,6 +32,25 @@ function App() {
       enabled: false,
       subject: '',
       message: ''
+    },
+    customDomain: {
+      enabled: false,
+      domain: '',
+      displayName: '',
+      smtp: {
+        host: '',
+        port: 587,
+        username: '',
+        password: '',
+        encryption: 'tls'
+      },
+      imap: {
+        host: '',
+        port: 993,
+        username: '',
+        password: '',
+        encryption: 'ssl'
+      }
     }
   })
 
@@ -352,6 +371,7 @@ function App() {
         onClose={() => setComposeOpen(false)}
         onSend={handleSendEmail}
         undoSendDelay={settings?.undoSendDelay || 10}
+        settings={settings}
       />
 
       <SettingsDialog
@@ -369,6 +389,25 @@ function App() {
             enabled: false,
             subject: '',
             message: ''
+          },
+          customDomain: {
+            enabled: false,
+            domain: '',
+            displayName: '',
+            smtp: {
+              host: '',
+              port: 587,
+              username: '',
+              password: '',
+              encryption: 'tls'
+            },
+            imap: {
+              host: '',
+              port: 993,
+              username: '',
+              password: '',
+              encryption: 'ssl'
+            }
           }
         }}
         onSettingsChange={setSettings}

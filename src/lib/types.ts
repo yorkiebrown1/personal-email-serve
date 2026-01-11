@@ -52,6 +52,25 @@ export interface EmailSettings {
     startDate?: string
     endDate?: string
   }
+  customDomain?: {
+    enabled: boolean
+    domain: string
+    displayName: string
+    smtp: {
+      host: string
+      port: number
+      username: string
+      password: string
+      encryption: 'none' | 'ssl' | 'tls'
+    }
+    imap: {
+      host: string
+      port: number
+      username: string
+      password: string
+      encryption: 'none' | 'ssl' | 'tls'
+    }
+  }
 }
 
 export type FolderType = 'inbox' | 'starred' | 'sent' | 'drafts' | 'trash' | 'archive' | 'label'

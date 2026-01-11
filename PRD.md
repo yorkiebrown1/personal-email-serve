@@ -48,11 +48,11 @@ This is a full-featured email client with multiple views (inbox, sent, drafts, s
 - **Success criteria**: Labels persist in KV storage, emails can have multiple labels, label colors are distinctive
 
 ### Settings Panel
-- **Functionality**: Comprehensive settings matching Gmail (General, Labels, Filters, Forwarding, Accounts, Theme, Density, etc.)
-- **Purpose**: Customize every aspect of email client behavior and appearance
+- **Functionality**: Comprehensive settings matching Gmail (General, Labels, Filters, Forwarding, Accounts, Theme, Density, Custom Domain, etc.)
+- **Purpose**: Customize every aspect of email client behavior and appearance, including custom domain configuration for connecting to personal mail servers
 - **Trigger**: Click settings icon/gear in navigation
 - **Progression**: Click settings → Tabs for categories → Modify preferences → Auto-save changes → Visual feedback → Apply immediately
-- **Success criteria**: All settings persist in KV storage, changes apply immediately without reload
+- **Success criteria**: All settings persist in KV storage, changes apply immediately without reload, custom domain credentials stored securely
 
 ### Bulk Actions
 - **Functionality**: Select multiple emails with checkboxes and perform actions (delete, archive, mark read/unread, apply label)
@@ -82,6 +82,13 @@ This is a full-featured email client with multiple views (inbox, sent, drafts, s
 - **Progression**: Open smart label manager → View/manage existing smart labels → Click "Categorize Now" → AI analyzes uncategorized emails → Progress indicator shows completion → Smart labels automatically applied → View categorized emails with AI badges
 - **Success criteria**: AI categorizes emails with >70% confidence, smart labels persist in KV storage, can toggle auto-apply, custom smart labels can be created with keywords, categorized emails display AI badge with category and confidence level
 
+### Custom Domain Configuration
+- **Functionality**: Configure custom mail server settings (SMTP/IMAP) for using personal domain email addresses
+- **Purpose**: Prepare configuration for connecting to self-hosted or custom mail servers (DigitalOcean, etc.) when backend infrastructure is in place
+- **Trigger**: Navigate to Settings → Domain tab
+- **Progression**: Open settings → Click Domain tab → Enable custom domain → Enter domain name and display name → Configure SMTP settings (host, port, username, password, encryption) → Configure IMAP settings → Settings saved → Domain badge displays in compose and settings dialogs
+- **Success criteria**: All domain settings persist securely in KV storage, domain badge shows when enabled, clear guidance on common port numbers provided, informational alert explains the configuration purpose
+
 ## Edge Case Handling
 
 - **Empty States**: Show helpful illustrations and action prompts when inbox, sent, drafts, or search results are empty
@@ -99,6 +106,9 @@ This is a full-featured email client with multiple views (inbox, sent, drafts, s
 - **Low Confidence Categories**: Only display AI category badge when confidence is >70% to avoid misleading users
 - **Smart Label Conflicts**: When multiple smart labels match, all are applied to the email
 - **Network Failures During AI Processing**: Show clear error message and allow retry without losing progress
+- **Invalid Domain Configuration**: Validate domain and server addresses for proper format before saving
+- **Missing Domain Credentials**: Allow partial configuration saving, warn about incomplete setup
+- **Secure Storage**: Custom domain credentials stored in browser's secure KV storage, never exposed in UI after entry
 
 ## Design Direction
 
@@ -198,6 +208,9 @@ Animations should enhance spatial awareness and provide satisfying feedback whil
   - Remove: X or Trash
   - Confirm: Check
   - AI Actions: MagicWand
+  - Domain/Globe: Globe (for custom domain features)
+  - Server: HardDrives (for SMTP/IMAP configuration)
+  - Security/Lock: Lock (for encryption settings)
 
 - **Spacing**: 
   - Container padding: p-6 (desktop), p-4 (mobile)

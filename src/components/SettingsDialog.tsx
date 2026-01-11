@@ -5,6 +5,8 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   Select,
   SelectContent,
@@ -15,6 +17,7 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { EmailSettings } from '@/lib/types'
+import { Globe, Lock, HardDrives, Info } from '@phosphor-icons/react'
 
 interface SettingsDialogProps {
   open: boolean
@@ -37,12 +40,21 @@ export function SettingsDialog({
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[90vh]">
         <DialogHeader>
-          <DialogTitle>Settings</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            Settings
+            {settings.customDomain?.enabled && settings.customDomain?.domain && (
+              <Badge variant="secondary" className="flex items-center gap-1">
+                <Globe size={12} />
+                {settings.customDomain.domain}
+              </Badge>
+            )}
+          </DialogTitle>
         </DialogHeader>
 
         <Tabs defaultValue="general" className="h-full">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="general">General</TabsTrigger>
+            <TabsTrigger value="domain">Domain</TabsTrigger>
             <TabsTrigger value="signature">Signature</TabsTrigger>
             <TabsTrigger value="vacation">Vacation</TabsTrigger>
             <TabsTrigger value="display">Display</TabsTrigger>
@@ -149,6 +161,347 @@ export function SettingsDialog({
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="domain" className="space-y-6 pt-4">
+              <Alert>
+                <Info className="h-4 w-4" />
+                <AlertDescription>
+                  Configure your custom mail server settings here. This is designed for connecting to your own SMTP/IMAP server when you have backend infrastructure in place. Your credentials will be stored securely in browser storage.
+                </AlertDescription>
+              </Alert>
+
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Globe className="text-primary" size={20} />
+                    <div className="space-y-0.5">
+                      <Label>Use custom domain</Label>
+                      <div className="text-sm text-muted-foreground">
+                        Configure your own email domain and server settings
+                      </div>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={settings.customDomain?.enabled || false}
+                    onCheckedChange={(checked) =>
+                      updateSettings({
+                        customDomain: {
+                          ...(settings.customDomain || {
+                            enabled: false,
+                            domain: '',
+                            displayName: '',
+                            smtp: { host: '', port: 587, username: '', password: '', encryption: 'tls' },
+                            imap: { host: '', port: 993, username: '', password: '', encryption: 'ssl' }
+                          }),
+                          enabled: checked
+                        }
+                      })
+                    }
+                  />
+                </div>
+
+                {settings.customDomain?.enabled && (
+                  <>
+                    <Separator />
+                    
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-2">
+                        <Globe className="text-accent" size={18} />
+                        <h3 className="text-lg font-semibold">Domain Information</h3>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="domain-name">Domain</Label>
+                        <Input
+                          id="domain-name"
+                          placeholder="mail.yourdomain.com"
+                          value={settings.customDomain?.domain || ''}
+                          onChange={(e) =>
+                            updateSettings({
+                              customDomain: {
+                                ...(settings.customDomain!),
+                                domain: e.target.value
+                              }
+                            })
+                          }
+                        />
+                        <div className="text-sm text-muted-foreground">
+                          Your custom email domain
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="display-name">Display Name</Label>
+                        <Input
+                          id="display-name"
+                          placeholder="Your Name"
+                          value={settings.customDomain?.displayName || ''}
+                          onChange={(e) =>
+                            updateSettings({
+                              customDomain: {
+                                ...(settings.customDomain!),
+                                displayName: e.target.value
+                              }
+                            })
+                          }
+                        />
+                        <div className="text-sm text-muted-foreground">
+                          Name shown when sending emails
+                        </div>
+                      </div>
+                    </div>
+
+                    <Separator />
+
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-2">
+                        <HardDrives className="text-accent" size={18} />
+                        <h3 className="text-lg font-semibold">SMTP Settings (Outgoing Mail)</h3>
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="smtp-host">SMTP Server</Label>
+                          <Input
+                            id="smtp-host"
+                            placeholder="smtp.yourdomain.com"
+                            value={settings.customDomain?.smtp.host || ''}
+                            onChange={(e) =>
+                              updateSettings({
+                                customDomain: {
+                                  ...(settings.customDomain!),
+                                  smtp: {
+                                    ...(settings.customDomain!.smtp),
+                                    host: e.target.value
+                                  }
+                                }
+                              })
+                            }
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="smtp-port">Port</Label>
+                          <Input
+                            id="smtp-port"
+                            type="number"
+                            placeholder="587"
+                            value={settings.customDomain?.smtp.port || ''}
+                            onChange={(e) =>
+                              updateSettings({
+                                customDomain: {
+                                  ...(settings.customDomain!),
+                                  smtp: {
+                                    ...(settings.customDomain!.smtp),
+                                    port: parseInt(e.target.value) || 587
+                                  }
+                                }
+                              })
+                            }
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="smtp-username">Username</Label>
+                        <Input
+                          id="smtp-username"
+                          placeholder="you@yourdomain.com"
+                          value={settings.customDomain?.smtp.username || ''}
+                          onChange={(e) =>
+                            updateSettings({
+                              customDomain: {
+                                ...(settings.customDomain!),
+                                smtp: {
+                                  ...(settings.customDomain!.smtp),
+                                  username: e.target.value
+                                }
+                              }
+                            })
+                          }
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="smtp-password">Password</Label>
+                        <Input
+                          id="smtp-password"
+                          type="password"
+                          placeholder="••••••••"
+                          value={settings.customDomain?.smtp.password || ''}
+                          onChange={(e) =>
+                            updateSettings({
+                              customDomain: {
+                                ...(settings.customDomain!),
+                                smtp: {
+                                  ...(settings.customDomain!.smtp),
+                                  password: e.target.value
+                                }
+                              }
+                            })
+                          }
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="smtp-encryption">Encryption</Label>
+                        <Select
+                          value={settings.customDomain?.smtp.encryption || 'tls'}
+                          onValueChange={(value: 'none' | 'ssl' | 'tls') =>
+                            updateSettings({
+                              customDomain: {
+                                ...(settings.customDomain!),
+                                smtp: {
+                                  ...(settings.customDomain!.smtp),
+                                  encryption: value
+                                }
+                              }
+                            })
+                          }
+                        >
+                          <SelectTrigger id="smtp-encryption">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">None</SelectItem>
+                            <SelectItem value="ssl">SSL</SelectItem>
+                            <SelectItem value="tls">TLS (Recommended)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    <Separator />
+
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-2">
+                        <HardDrives className="text-accent" size={18} />
+                        <h3 className="text-lg font-semibold">IMAP Settings (Incoming Mail)</h3>
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="imap-host">IMAP Server</Label>
+                          <Input
+                            id="imap-host"
+                            placeholder="imap.yourdomain.com"
+                            value={settings.customDomain?.imap.host || ''}
+                            onChange={(e) =>
+                              updateSettings({
+                                customDomain: {
+                                  ...(settings.customDomain!),
+                                  imap: {
+                                    ...(settings.customDomain!.imap),
+                                    host: e.target.value
+                                  }
+                                }
+                              })
+                            }
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="imap-port">Port</Label>
+                          <Input
+                            id="imap-port"
+                            type="number"
+                            placeholder="993"
+                            value={settings.customDomain?.imap.port || ''}
+                            onChange={(e) =>
+                              updateSettings({
+                                customDomain: {
+                                  ...(settings.customDomain!),
+                                  imap: {
+                                    ...(settings.customDomain!.imap),
+                                    port: parseInt(e.target.value) || 993
+                                  }
+                                }
+                              })
+                            }
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="imap-username">Username</Label>
+                        <Input
+                          id="imap-username"
+                          placeholder="you@yourdomain.com"
+                          value={settings.customDomain?.imap.username || ''}
+                          onChange={(e) =>
+                            updateSettings({
+                              customDomain: {
+                                ...(settings.customDomain!),
+                                imap: {
+                                  ...(settings.customDomain!.imap),
+                                  username: e.target.value
+                                }
+                              }
+                            })
+                          }
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="imap-password">Password</Label>
+                        <Input
+                          id="imap-password"
+                          type="password"
+                          placeholder="••••••••"
+                          value={settings.customDomain?.imap.password || ''}
+                          onChange={(e) =>
+                            updateSettings({
+                              customDomain: {
+                                ...(settings.customDomain!),
+                                imap: {
+                                  ...(settings.customDomain!.imap),
+                                  password: e.target.value
+                                }
+                              }
+                            })
+                          }
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="imap-encryption">Encryption</Label>
+                        <Select
+                          value={settings.customDomain?.imap.encryption || 'ssl'}
+                          onValueChange={(value: 'none' | 'ssl' | 'tls') =>
+                            updateSettings({
+                              customDomain: {
+                                ...(settings.customDomain!),
+                                imap: {
+                                  ...(settings.customDomain!.imap),
+                                  encryption: value
+                                }
+                              }
+                            })
+                          }
+                        >
+                          <SelectTrigger id="imap-encryption">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">None</SelectItem>
+                            <SelectItem value="ssl">SSL (Recommended)</SelectItem>
+                            <SelectItem value="tls">TLS</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg bg-muted p-4 space-y-2">
+                      <div className="text-sm font-semibold">Common Port Numbers:</div>
+                      <div className="text-sm text-muted-foreground space-y-1">
+                        <div>• SMTP: 587 (TLS), 465 (SSL), 25 (unencrypted)</div>
+                        <div>• IMAP: 993 (SSL), 143 (unencrypted)</div>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
             </TabsContent>
 

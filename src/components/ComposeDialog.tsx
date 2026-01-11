@@ -4,9 +4,11 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
-import { PaperPlaneRight, X, Paperclip } from '@phosphor-icons/react'
+import { Badge } from '@/components/ui/badge'
+import { PaperPlaneRight, X, Paperclip, Globe } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { UndoSendToast } from '@/components/UndoSendToast'
+import { EmailSettings } from '@/lib/types'
 
 interface ComposeDialogProps {
   open: boolean
@@ -23,9 +25,10 @@ interface ComposeDialogProps {
     to: string
     subject: string
   }
+  settings?: EmailSettings
 }
 
-export function ComposeDialog({ open, onClose, onSend, undoSendDelay = 10, replyTo }: ComposeDialogProps) {
+export function ComposeDialog({ open, onClose, onSend, undoSendDelay = 10, replyTo, settings }: ComposeDialogProps) {
   const [to, setTo] = useState('')
   const [cc, setCc] = useState('')
   const [bcc, setBcc] = useState('')
@@ -111,7 +114,15 @@ export function ComposeDialog({ open, onClose, onSend, undoSendDelay = 10, reply
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>New Message</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            New Message
+            {settings?.customDomain?.enabled && settings.customDomain.domain && (
+              <Badge variant="secondary" className="flex items-center gap-1 text-xs">
+                <Globe size={10} />
+                {settings.customDomain.displayName || settings.customDomain.domain}
+              </Badge>
+            )}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
