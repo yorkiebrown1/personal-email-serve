@@ -1,5 +1,5 @@
 function base32Decode(base32: string): Uint8Array {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const cleanedBase32 = base32.toUpperCase().replace(/
   const cleanedBase32 = base32.toUpperCase().replace(/[=\s]/g, '');
   
   let bits = '';
@@ -31,101 +31,101 @@ function base32Encode(data: Uint8Array): string {
     result += alphabet[parseInt(chunk, 2)];
   }
   
-  return result;
-}
+async function g
+ 
 
-async function generateHOTP(secret: string, counter: number): Promise<string> {
-  const key = base32Decode(secret);
-  const keyBuffer = await crypto.subtle.importKey(
-    'raw',
-    key,
-    { name: 'HMAC', hash: 'SHA-1' },
     false,
-    ['sign']
   );
-  
   const counterBuffer = new ArrayBuffer(8);
-  const counterView = new DataView(counterBuffer);
-  counterView.setBigUint64(0, BigInt(counter), false);
+  counterV
+  const 
   
-  const signature = await crypto.subtle.sign('HMAC', keyBuffer, counterBuffer);
-  const hash = new Uint8Array(signature);
+  const bi
+    ((hash[o
+    
   
-  const offset = hash[hash.length - 1] & 0x0f;
-  const binary =
-    ((hash[offset] & 0x7f) << 24) |
-    ((hash[offset + 1] & 0xff) << 16) |
-    ((hash[offset + 2] & 0xff) << 8) |
-    (hash[offset + 3] & 0xff);
-  
-  const otp = (binary % 1000000).toString().padStart(6, '0');
-  return otp;
 }
-
-export async function generateTOTP(secret: string, window: number = 30): Promise<string> {
-  const counter = Math.floor(Date.now() / 1000 / window);
+export async function generateTOTP(secret: string,
   return generateHOTP(secret, counter);
-}
 
-export async function verifyTOTP(
   secret: string,
-  token: string,
   window: number = 30,
-  windowSize: number = 1
-): Promise<boolean> {
-  const currentCounter = Math.floor(Date.now() / 1000 / window);
+):
   
-  for (let i = -windowSize; i <= windowSize; i++) {
-    const counter = currentCounter + i;
-    const expectedToken = await generateHOTP(secret, counter);
+    const counte
     if (expectedToken === token) {
-      return true;
     }
-  }
   
-  return false;
 }
-
-export function generateSecret(): string {
-  const buffer = new Uint8Array(20);
+ex
   crypto.getRandomValues(buffer);
-  return base32Encode(buffer);
 }
+e
 
-export function generateQRCodeURL(
-  secret: string,
-  issuer: string,
-  accountName: string
 ): string {
-  const label = encodeURIComponent(`${issuer}:${accountName}`);
   const params = new URLSearchParams({
-    secret,
     issuer,
-    algorithm: 'SHA1',
-    digits: '6',
-    period: '30',
-  });
+ 
+
+  const otpauthURL = `otpauth://t
+}
+export function 
   
-  const otpauthURL = `otpauth://totp/${label}?${params.toString()}`;
-  return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(otpauthURL)}`;
+    const buffer = new U
+    
+      .map(byte => byte.toString(16).padStart(2, '0'))
+  
+      ?.join('-') || '';
+    codes.push(code);
+  
 }
 
-export function generateBackupCodes(count: number = 10): string[] {
-  const codes: string[] = [];
-  
-  for (let i = 0; i < count; i++) {
-    const buffer = new Uint8Array(4);
-    crypto.getRandomValues(buffer);
-    
-    const code = Array.from(buffer)
-      .map(byte => byte.toString(16).padStart(2, '0'))
-      .join('')
-      .toUpperCase()
-      .match(/.{1,4}/g)
-      ?.join('-') || '';
-    
-    codes.push(code);
-  }
-  
-  return codes;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
