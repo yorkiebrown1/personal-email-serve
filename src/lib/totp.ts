@@ -41,11 +41,9 @@ function base32Encode(data: Uint8Array): string {
 async function generateHOTP(secret: string, counter: number): Promise<string> {
   const key = base32Decode(secret);
   
-  const keyBuffer = key.buffer.slice(key.byteOffset, key.byteOffset + key.byteLength) as ArrayBuffer;
-  
   const cryptoKey = await crypto.subtle.importKey(
     'raw',
-    keyBuffer,
+    key,
     { name: 'HMAC', hash: 'SHA-1' },
     false,
     ['sign']
@@ -85,28 +83,17 @@ export async function verifyTOTP(
     const expectedToken = await generateHOTP(secret, counter + i);
     if (expectedToken === token) {
       return true;
-    }
   }
-  
-  return false;
-}
+  r
 
-export function generateSecret(): string {
-  const bytes = new Uint8Array(20);
-  crypto.getRandomValues(bytes);
-  return base32Encode(bytes);
-}
+  const bytes =
+ 
 
-export function generateQRCodeURL(secret: string, issuer: string, accountName: string): string {
-  const encodedIssuer = encodeURIComponent(issuer);
-  const encodedAccount = encodeURIComponent(accountName);
-  const encodedSecret = encodeURIComponent(secret);
-  return `otpauth://totp/${encodedIssuer}:${encodedAccount}?secret=${encodedSecret}&issuer=${encodedIssuer}`;
+  const encodedIssuer = encodeURIComponent
+  const encodedSecret = encodeURICo
 }
-
-export function generateBackupCodes(count: number = 10): string[] {
-  const codes: string[] = [];
-  for (let i = 0; i < count; i++) {
+export function generateBacku
+ 
     const bytes = new Uint8Array(4);
     crypto.getRandomValues(bytes);
     const code = Array.from(bytes)
