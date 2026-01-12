@@ -20,6 +20,7 @@ import { Separator } from '@/components/ui/separator'
 import { EmailSettings, Email, Label as EmailLabel } from '@/lib/types'
 import { Globe, Lock, HardDrives, Info, CheckCircle, XCircle, Warning, CircleNotch, User } from '@phosphor-icons/react'
 import { ImportExportManager } from '@/components/ImportExportManager'
+import { SecuritySettings } from '@/components/SecuritySettings'
 import { 
   validateCustomDomainSettings, 
   detectDomainPreset, 
@@ -263,9 +264,10 @@ export function SettingsDialog({
         </DialogHeader>
 
         <Tabs defaultValue="general" className="h-full">
-          <TabsList className="grid w-full grid-cols-7">
+          <TabsList className="grid w-full grid-cols-8">
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="account">Account</TabsTrigger>
+            <TabsTrigger value="security">Security</TabsTrigger>
             <TabsTrigger value="domain">Domain</TabsTrigger>
             <TabsTrigger value="signature">Signature</TabsTrigger>
             <TabsTrigger value="vacation">Vacation</TabsTrigger>
@@ -451,6 +453,10 @@ export function SettingsDialog({
                   </Button>
                 </div>
               </div>
+            </TabsContent>
+
+            <TabsContent value="security" className="space-y-6 pt-4">
+              <SecuritySettings />
             </TabsContent>
 
             <TabsContent value="domain" className="space-y-6 pt-4">

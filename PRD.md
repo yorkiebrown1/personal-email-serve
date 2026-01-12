@@ -114,6 +114,13 @@ For production deployment on DigitalOcean:
 - **Progression**: Open settings → Click Backup tab → View current email statistics → Click Export Backup → JSON file downloads → Or click Choose File → Select backup JSON → Import completes → Emails added to collection
 - **Success criteria**: Export creates valid JSON with all email data and metadata, import validates file format, displays success/error messages, imported emails merge with existing collection without duplicates
 
+### Two-Factor Authentication (2FA)
+- **Functionality**: Enhanced account security with time-based one-time password (TOTP) authentication using authenticator apps, backup codes for recovery, and security status monitoring
+- **Purpose**: Protect user accounts from unauthorized access by requiring a second verification factor beyond password
+- **Trigger**: Navigate to Settings → Security tab → Click "Enable 2FA"
+- **Progression**: Open security settings → View security status (enabled/disabled) → Click Enable 2FA → View QR code and setup key → Scan with authenticator app (Google Authenticator, Authy, 1Password, etc.) → Enter 6-digit verification code → 2FA enabled → View backup codes → Download/copy backup codes → Confirmation toast → Login now requires 2FA code → Enter username/password → Enter 6-digit 2FA code → Successfully authenticated → Or use backup code if authenticator unavailable
+- **Success criteria**: QR code generates correctly, authenticator apps scan successfully, verification codes validate with 30-second time window, backup codes work once and become invalidated, 2FA status persists in KV storage, login flow enforces 2FA when enabled, clear instructions guide users through setup, disable 2FA requires authentication code, security audit log tracks 2FA events
+
 ## Edge Case Handling
 
 - **Empty States**: Show helpful illustrations and action prompts when inbox, sent, drafts, or search results are empty
@@ -144,6 +151,12 @@ For production deployment on DigitalOcean:
 - **Sync Interruptions**: If sync is interrupted, show last successful folder and allow resume
 - **Import Format Errors**: Validate JSON structure before importing, show clear error messages for invalid files
 - **Export with No Data**: Disable export button when no emails exist, show appropriate message
+- **2FA Code Validation**: Show clear error for invalid codes, allow retry without lockout, handle expired codes gracefully
+- **2FA Setup Interruption**: Allow user to cancel setup and return later, preserve partial progress
+- **Lost Authenticator Device**: Backup codes provide recovery method, clear instructions for account recovery process
+- **Time Sync Issues**: Provide troubleshooting guidance if codes consistently fail (device time sync)
+- **Backup Code Usage**: Used codes are invalidated immediately, warn when running low on backup codes, allow regeneration
+- **2FA Disable Protection**: Require valid 2FA code or backup code to disable 2FA, prevent unauthorized disabling
 
 ## Design Direction
 
@@ -250,6 +263,9 @@ Animations should enhance spatial awareness and provide satisfying feedback whil
   - Import: UploadSimple or FileArrowUp
   - Export: DownloadSimple or FileArrowDown
   - Connection: Lightning (for connection testing)
+  - Security: ShieldCheck (for 2FA and security features)
+  - QR Code: QrCode (for 2FA setup)
+  - Key: Key (for backup codes)
 
 - **Spacing**: 
   - Container padding: p-6 (desktop), p-4 (mobile)

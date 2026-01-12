@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Mail, Lock, AlertCircle } from 'lucide-react';
+import { Mail, Lock, AlertCircle, ShieldCheck } from 'lucide-react';
 
 interface LoginPageProps {
   onSwitchToRegister: () => void;
@@ -15,6 +15,8 @@ export function LoginPage({ onSwitchToRegister, onSwitchToReset }: LoginPageProp
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [requiresTwoFactor, setRequiresTwoFactor] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -24,7 +26,12 @@ export function LoginPage({ onSwitchToRegister, onSwitchToReset }: LoginPageProp
     setLoading(true);
 
     try {
-      await login(email.trim(), password);
+      const result = await login(email.trim(), password, twoFactorCode || undefined);
+      
+      if (result.requiresTwoFactor) {
+        setRequiresTwoFactor(true);
+        setError('');
+      }
     } catch (err) {
       console.error('Login error:', err);
       setError(err instanceof Error ? err.message : 'Login failed. Please check your credentials and try again.');
@@ -32,6 +39,74 @@ export function LoginPage({ onSwitchToRegister, onSwitchToReset }: LoginPageProp
       setLoading(false);
     }
   };
+
+  const handleBackToLogin = () => {
+    setRequiresTwoFactor(false);
+    setTwoFactorCode('');
+    setError('');
+  };
+
+  if (requiresTwoFactor) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50 p-4">
+        <div className="w-full max-w-md">
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-600 mb-4">
+              <ShieldCheck className="w-8 h-8 text-white" />
+            </div>
+            <h1 className="text-3xl font-bold text-gray-900">Two-Factor Authentication</h1>
+            <p className="text-gray-600 mt-2">Enter your authentication code</p>
+          </div>
+
+          <Card className="border-0 shadow-xl">
+            <CardHeader>
+              <CardTitle>Verify Your Identity</CardTitle>
+              <CardDescription>Enter the 6-digit code from your authenticator app or use a backup code</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                {error && (
+                  <div className="flex items-center gap-2 p-3 text-sm text-red-600 bg-red-50 rounded-lg">
+                    <AlertCircle className="w-4 h-4" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <Label htmlFor="twoFactorCode">Authentication Code</Label>
+                  <Input
+                    id="twoFactorCode"
+                    type="text"
+                    placeholder="000000"
+                    value={twoFactorCode}
+                    onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    className="text-center text-2xl tracking-widest font-mono"
+                    required
+                    autoComplete="one-time-code"
+                    disabled={loading}
+                    autoFocus
+                    maxLength={6}
+                  />
+                  <p className="text-xs text-gray-500 text-center">
+                    Or enter a backup code
+                  </p>
+                </div>
+
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" className="flex-1" onClick={handleBackToLogin} disabled={loading}>
+                    Back
+                  </Button>
+                  <Button type="submit" className="flex-1" disabled={loading || twoFactorCode.length < 6}>
+                    {loading ? 'Verifying...' : 'Verify'}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50 p-4">
