@@ -70,56 +70,55 @@ async function generateHOTP(secret: string, counter: number): Promise<string> {
 }
 
 export async function generateTOTP(secret: string, window: number = 30): Promise<string> {
+  const counter = Math.floor(Date.now() / 1000 / window);
   return generateHOTP(secret, counter);
-
- 
+}
 
 export async function verifyTOTP(
-  const counter =
-  for (let i = -
-    if (expectedToken
+  secret: string,
+  token: string,
+  window: number = 30,
+  tolerance: number = 1
+): Promise<boolean> {
+  const counter = Math.floor(Date.now() / 1000 / window);
+  
+  for (let i = -tolerance; i <= tolerance; i++) {
+    const expectedToken = await generateHOTP(secret, counter + i);
+    if (expectedToken === token) {
+      return true;
     }
-  
-}
-export function generateSecret():
-  crypto.getRandomValues(bytes);
-}
-export function ge
-  iss
-): 
-  
-  
-}
-
-  issuer: string,
-): string {
-  return `https://api.qrserver.c
-
- 
-
-    crypto.getRandomValues(bytes);
-      .map(b => b
-      .toUpperCas
   }
-  return co
+  
+  return false;
+}
 
+export function generateSecret(): string {
+  const bytes = new Uint8Array(20);
+  crypto.getRandomValues(bytes);
+  return base32Encode(bytes);
+}
 
-
-
-
-
+export function generateQRCodeURL(
+  secret: string,
+  accountName: string,
+  issuer: string
+): string {
+  const otpauthURL = `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(accountName)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}`;
+  return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(otpauthURL)}`;
+}
 
 export function generateBackupCodes(count: number = 10): string[] {
   const codes: string[] = [];
   const bytes = new Uint8Array(4);
   
-
-
+  for (let i = 0; i < count; i++) {
+    crypto.getRandomValues(bytes);
     const code = Array.from(bytes)
       .map(b => b.toString(16).padStart(2, '0'))
       .join('')
-
+      .toUpperCase();
     codes.push(code);
-
+  }
   
   return codes;
+}
