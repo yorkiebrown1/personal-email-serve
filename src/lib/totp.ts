@@ -41,9 +41,11 @@ function base32Encode(data: Uint8Array): string {
 async function generateHOTP(secret: string, counter: number): Promise<string> {
   const key = base32Decode(secret);
   
+  const keyBuffer = new Uint8Array(key).buffer as ArrayBuffer;
+  
   const cryptoKey = await crypto.subtle.importKey(
     'raw',
-    key,
+    keyBuffer,
     { name: 'HMAC', hash: 'SHA-1' },
     false,
     ['sign']
@@ -83,17 +85,38 @@ export async function verifyTOTP(
     const expectedToken = await generateHOTP(secret, counter + i);
     if (expectedToken === token) {
       return true;
+    }
   }
-  r
-
-  const bytes =
- 
-
-  const encodedIssuer = encodeURIComponent
-  const encodedSecret = encodeURICo
+  
+  return false;
 }
-export function generateBacku
- 
+
+export function generateSecret(): string {
+  const bytes = new Uint8Array(20);
+  crypto.getRandomValues(bytes);
+  return base32Encode(bytes);
+}
+
+export function generateOTPAuthURL(
+  secret: string,
+  issuer: string,
+  accountName: string
+): string {
+  const encodedIssuer = encodeURIComponent(issuer);
+  const encodedAccount = encodeURIComponent(accountName);
+  const encodedSecret = encodeURIComponent(secret);
+  
+  return `otpauth://totp/${encodedIssuer}:${encodedAccount}?secret=${encodedSecret}&issuer=${encodedIssuer}`;
+}
+
+export function generateQRCodeURL(secret: string, issuer: string, accountName: string): string {
+  const otpAuthUrl = generateOTPAuthURL(secret, issuer, accountName);
+  return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(otpAuthUrl)}`;
+}
+
+export function generateBackupCodes(count: number = 8): string[] {
+  const codes: string[] = [];
+  for (let i = 0; i < count; i++) {
     const bytes = new Uint8Array(4);
     crypto.getRandomValues(bytes);
     const code = Array.from(bytes)
