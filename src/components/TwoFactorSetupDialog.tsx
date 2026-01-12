@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { QrCode, Key, Copy, Check, AlertCircle, ShieldCheck, X } from 'lucide-react';
-import { generateSecret, generateQRCodeURL, generateBackupCodes, verifyTOTP } from '@/lib/totp';
+import { generateTOTPSecret, generateTOTPUrl, generateBackupCodes, verifyTOTP } from '@/lib/totp';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 
@@ -32,8 +32,8 @@ export function TwoFactorSetupDialog({ open, onClose }: TwoFactorSetupDialogProp
   const [copiedBackupCodes, setCopiedBackupCodes] = useState(false);
 
   const handleStart = () => {
-    const newSecret = generateSecret();
-    const qrUrl = generateQRCodeURL(newSecret, 'MailForge', user?.email || 'user');
+    const newSecret = generateTOTPSecret();
+    const qrUrl = generateTOTPUrl(newSecret, user?.email || 'user', 'MailForge');
     const codes = generateBackupCodes(10);
     
     setSecret(newSecret);
