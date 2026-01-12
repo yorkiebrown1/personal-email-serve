@@ -70,70 +70,56 @@ async function generateHOTP(secret: string, counter: number): Promise<string> {
 }
 
 export async function generateTOTP(secret: string, window: number = 30): Promise<string> {
-  const counter = Math.floor(Date.now() / 1000 / window);
   return generateHOTP(secret, counter);
-}
+
+ 
 
 export async function verifyTOTP(
-  secret: string,
-  token: string,
-  window: number = 30
-): Promise<boolean> {
-  const counter = Math.floor(Date.now() / 1000 / window);
-  
-  for (let i = -1; i <= 1; i++) {
-    const expectedToken = await generateHOTP(secret, counter + i);
-    if (expectedToken === token) {
-      return true;
+  const counter =
+  for (let i = -
+    if (expectedToken
     }
-  }
   
-  return false;
 }
-
-export function generateSecret(): string {
-  const bytes = new Uint8Array(20);
+export function generateSecret():
   crypto.getRandomValues(bytes);
-  return base32Encode(bytes);
 }
-
-export function generateOTPAuthURL(
-  secret: string,
-  issuer: string,
-  accountName: string
-): string {
-  const encodedIssuer = encodeURIComponent(issuer);
-  const encodedAccount = encodeURIComponent(accountName);
-  const encodedSecret = encodeURIComponent(secret);
+export function ge
+  iss
+): 
   
-  return `otpauth://totp/${encodedIssuer}:${encodedAccount}?secret=${encodedSecret}&issuer=${encodedIssuer}`;
+  
 }
 
-export function generateQRCodeURL(
-  secret: string,
   issuer: string,
-  accountName: string
 ): string {
-  const otpAuthUrl = generateOTPAuthURL(secret, issuer, accountName);
-  return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(otpAuthUrl)}`;
-}
+  return `https://api.qrserver.c
+
+ 
+
+    crypto.getRandomValues(bytes);
+      .map(b => b
+      .toUpperCas
+  }
+  return co
+
+
+
+
+
+
 
 export function generateBackupCodes(count: number = 10): string[] {
   const codes: string[] = [];
   const bytes = new Uint8Array(4);
   
-  for (let i = 0; i < count; i++) {
-    crypto.getRandomValues(bytes);
+
+
     const code = Array.from(bytes)
       .map(b => b.toString(16).padStart(2, '0'))
       .join('')
-      .toUpperCase();
+
     codes.push(code);
-  }
+
   
   return codes;
-}
-
-
-
-
