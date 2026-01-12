@@ -73,8 +73,6 @@ export async function generateTOTP(secret: string, window: number = 30): Promise
   const counter = Math.floor(Date.now() / 1000 / window);
   return generateHOTP(secret, counter);
 }
-
-export async function verifyTOTP(
   secret: string,
   token: string,
   window: number = 30
@@ -109,21 +107,16 @@ export function generateOTPAuthURL(
   return `otpauth://totp/${encodedIssuer}:${encodedAccount}?secret=${encodedSecret}&issuer=${encodedIssuer}`;
 }
 
-export function generateQRCodeURL(secret: string, issuer: string, accountName: string): string {
-  const otpAuthUrl = generateOTPAuthURL(secret, issuer, accountName);
-  return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(otpAuthUrl)}`;
+  const otpAuthUrl = generateOTPAuthURL(secret, issuer, accountNam
+}
+export function generateBackupCodes
+  for (let i = 0; i < count; i++) {
+    crypto.getRandomValues(bytes);
+      .map(b => b.toString(16).pad
+      .toUpperCase();
+  }
 }
 
-export function generateBackupCodes(count: number = 8): string[] {
-  const codes: string[] = [];
-  for (let i = 0; i < count; i++) {
-    const bytes = new Uint8Array(4);
-    crypto.getRandomValues(bytes);
-    const code = Array.from(bytes)
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join('')
-      .toUpperCase();
-    codes.push(code);
-  }
-  return codes;
-}
+
+
+
