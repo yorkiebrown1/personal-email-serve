@@ -1,6 +1,10 @@
 import express, { Request, Response } from 'express';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
+import { validate } from '../middleware/validation';
+import { emailSchema } from '../utils/validation';
 import { ThreadingService } from '../services/ThreadingService';
+import { queueEmail, cancelEmail } from '../workers/sendEmail.worker';
+import { scheduleSyncForUser } from '../workers/imapSync.worker';
 import prisma from '../config/database';
 import { logger } from '../utils/logger';
 
@@ -347,6 +351,192 @@ router.post(
     } catch (error) {
       logger.error('Bulk operation error:', error);
       res.status(500).json({ error: 'Failed to perform bulk operation' });
+    }
+  }
+);
+
+/**
+ * POST /api/emails/send
+ * Send an email (with optional undo-send delay)
+ */
+router.post(
+  '/send',
+  authenticateToken,
+  validate(emailSchema),
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const userId = req.userId!;
+      const { to, cc, bcc, subject, body, attachments, inReplyTo, references } = req.body;
+
+      // Get user's undo send delay preference
+      const settings = await prisma.settings.findUnique({
+        where: { userId },
+      });
+      const undoDelay = settings?.undoSendDelay || 0;
+
+      const result = await queueEmail(
+        {
+          userId,
+          to,
+          cc,
+          bcc,
+          subject,
+          body,
+          htmlBody: body,
+          attachmentIds: attachments,
+          inReplyTo,
+          references,
+        },
+        undoDelay
+      );
+
+      res.json({
+        success: true,
+        jobId: result.jobId,
+        undoable: result.undoable,
+        undoDelay,
+        message: result.undoable
+          ? `Email queued. You have ${undoDelay} seconds to undo.`
+          : 'Email is being sent.',
+      });
+    } catch (error) {
+      logger.error('Send email error:', error);
+      res.status(500).json({ error: 'Failed to send email' });
+    }
+  }
+);
+
+/**
+ * POST /api/emails/undo-send
+ * Cancel a queued email (undo send)
+ */
+router.post(
+  '/undo-send',
+  authenticateToken,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const userId = req.userId!;
+      const { jobId } = req.body;
+
+      if (!jobId) {
+        return res.status(400).json({ error: 'jobId is required' });
+      }
+
+      const cancelled = await cancelEmail(jobId, userId);
+
+      if (cancelled) {
+        res.json({ success: true, message: 'Email send cancelled' });
+      } else {
+        res.status(400).json({ error: 'Unable to cancel. Email may have already been sent.' });
+      }
+    } catch (error) {
+      logger.error('Undo send error:', error);
+      res.status(500).json({ error: 'Failed to undo send' });
+    }
+  }
+);
+
+/**
+ * GET /api/emails/search
+ * Search emails
+ */
+router.get(
+  '/search',
+  authenticateToken,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const userId = req.userId!;
+      const query = req.query.q as string;
+      const folder = req.query.folder as string;
+      const from = req.query.from as string;
+      const to = req.query.to as string;
+      const hasAttachment = req.query.hasAttachment === 'true';
+      const isUnread = req.query.isUnread === 'true';
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 50;
+
+      if (!query && !from && !to) {
+        return res.status(400).json({ error: 'Search query is required' });
+      }
+
+      const skip = (page - 1) * limit;
+
+      const where: any = { userId };
+
+      if (folder) where.folder = folder;
+      if (hasAttachment) where.hasAttachments = true;
+      if (isUnread) where.read = false;
+
+      // Build OR conditions for text search
+      const orConditions: any[] = [];
+
+      if (query) {
+        orConditions.push(
+          { subject: { contains: query, mode: 'insensitive' } },
+          { body: { contains: query, mode: 'insensitive' } },
+          { snippet: { contains: query, mode: 'insensitive' } }
+        );
+      }
+
+      if (from) {
+        where.from = { path: ['email'], string_contains: from };
+      }
+
+      if (orConditions.length > 0) {
+        where.OR = orConditions;
+      }
+
+      const [emails, total] = await Promise.all([
+        prisma.email.findMany({
+          where,
+          skip,
+          take: limit,
+          orderBy: { timestamp: 'desc' },
+          include: {
+            labels: {
+              include: {
+                label: true,
+              },
+            },
+          },
+        }),
+        prisma.email.count({ where }),
+      ]);
+
+      res.json({
+        emails,
+        total,
+        page,
+        limit,
+      });
+    } catch (error) {
+      logger.error('Search emails error:', error);
+      res.status(500).json({ error: 'Failed to search emails' });
+    }
+  }
+);
+
+/**
+ * POST /api/emails/sync
+ * Trigger email sync for the authenticated user
+ */
+router.post(
+  '/sync',
+  authenticateToken,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const userId = req.userId!;
+      const { fullSync } = req.body;
+
+      await scheduleSyncForUser(userId);
+
+      res.json({
+        success: true,
+        message: fullSync ? 'Full sync started' : 'Incremental sync started',
+      });
+    } catch (error) {
+      logger.error('Sync trigger error:', error);
+      res.status(500).json({ error: 'Failed to start sync' });
     }
   }
 );

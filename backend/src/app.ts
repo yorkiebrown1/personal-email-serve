@@ -6,10 +6,15 @@ import { connectRedis } from './config/redis';
 import { globalRateLimiter } from './middleware/rateLimiter';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { logger } from './utils/logger';
+import { startPeriodicSync } from './workers/imapSync.worker';
 
 // Import routes
+import authRouter from './routes/auth';
 import attachmentsRouter from './routes/attachments';
 import emailsRouter from './routes/emails';
+import labelsRouter from './routes/labels';
+import filtersRouter from './routes/filters';
+import settingsRouter from './routes/settings';
 
 // Load environment variables
 dotenv.config();
@@ -41,8 +46,12 @@ app.get('/health', (req, res) => {
 });
 
 // API routes
+app.use('/api/auth', authRouter);
 app.use('/api/attachments', attachmentsRouter);
 app.use('/api/emails', emailsRouter);
+app.use('/api/labels', labelsRouter);
+app.use('/api/filters', filtersRouter);
+app.use('/api/settings', settingsRouter);
 
 // 404 handler
 app.use(notFoundHandler);
@@ -56,6 +65,10 @@ const startServer = async () => {
     // Connect to Redis
     await connectRedis();
     logger.info('Redis connected successfully');
+
+    // Start periodic IMAP sync
+    await startPeriodicSync();
+    logger.info('Periodic IMAP sync started');
 
     // Start listening
     app.listen(PORT, () => {

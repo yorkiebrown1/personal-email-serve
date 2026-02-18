@@ -1,6 +1,8 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { verifyTOTP } from '@/lib/totp';
 
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+
 interface User {
   id: string;
   email: string;
@@ -14,11 +16,6 @@ interface TwoFactorAuth {
   backupCodes?: string[];
   usedBackupCodes?: string[];
   enabledAt?: string;
-}
-
-interface StoredUser extends User {
-  password: string;
-  twoFactorAuth?: TwoFactorAuth;
 }
 
 interface AuthContextType {
@@ -36,6 +33,40 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+async function apiFetch(path: string, options: RequestInit = {}): Promise<Response> {
+  const token = localStorage.getItem('access_token');
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(options.headers as Record<string, string> || {}),
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return fetch(`${API_BASE}${path}`, { ...options, headers });
+}
+
+async function refreshAccessToken(): Promise<string | null> {
+  const refreshToken = localStorage.getItem('refresh_token');
+  if (!refreshToken) return null;
+
+  try {
+    const res = await fetch(`${API_BASE}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+
+    if (!res.ok) return null;
+
+    const data = await res.json();
+    localStorage.setItem('access_token', data.accessToken);
+    localStorage.setItem('refresh_token', data.refreshToken);
+    return data.accessToken;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,37 +74,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const loadUser = async () => {
       try {
-        const testUserId = 'user_test123';
-        const testUserKey = `user_${testUserId}`;
-        
-        if (!localStorage.getItem(testUserKey)) {
-          const testUser: StoredUser = {
-            id: testUserId,
-            email: 'test@mailforge.app',
-            password: '123',
-            name: 'Test User',
-            createdAt: new Date().toISOString(),
-          };
-          localStorage.setItem(testUserKey, JSON.stringify(testUser));
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+          setLoading(false);
+          return;
         }
 
-        const currentUserId = localStorage.getItem('current_user_id');
-        if (currentUserId) {
-          const storedUser = localStorage.getItem(`user_${currentUserId}`);
-          if (storedUser) {
-            try {
-              const userData: StoredUser = JSON.parse(storedUser);
-              setUser({
-                id: userData.id,
-                email: userData.email,
-                name: userData.name,
-                createdAt: userData.createdAt,
-              });
-            } catch (error) {
-              console.error('Failed to parse user data:', error);
-              localStorage.removeItem('current_user_id');
-            }
+        // Try to get current user from backend
+        let res = await apiFetch('/auth/me');
+
+        // If token expired, try refreshing
+        if (res.status === 401 || res.status === 403) {
+          const newToken = await refreshAccessToken();
+          if (newToken) {
+            res = await apiFetch('/auth/me');
+          } else {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('refresh_token');
+            setLoading(false);
+            return;
           }
+        }
+
+        if (res.ok) {
+          const data = await res.json();
+          setUser({
+            id: String(data.user.id),
+            email: data.user.email,
+            name: data.user.name,
+            createdAt: data.user.createdAt,
+          });
+        } else {
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('refresh_token');
         }
       } catch (error) {
         console.error('Failed to load user:', error);
@@ -85,191 +118,95 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string, twoFactorCode?: string) => {
-    try {
-      return await new Promise<{ requiresTwoFactor: boolean }>((resolve, reject) => {
-        setTimeout(() => {
-          try {
-            const allUsers = Object.keys(localStorage)
-              .filter(key => key.startsWith('user_'))
-              .map(key => {
-                try {
-                  const item = localStorage.getItem(key);
-                  return item ? JSON.parse(item) : null;
-                } catch {
-                  return null;
-                }
-              })
-              .filter(Boolean) as StoredUser[];
+    const res = await apiFetch('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, twoFactorCode }),
+    });
 
-            const foundUser = allUsers.find(u => u.email === email && u.password === password);
-
-            if (!foundUser) {
-              reject(new Error('Invalid email or password'));
-              return;
-            }
-
-            if (foundUser.twoFactorAuth?.enabled) {
-              if (!twoFactorCode) {
-                resolve({ requiresTwoFactor: true });
-                return;
-              }
-
-              const isBackupCode = foundUser.twoFactorAuth.backupCodes?.includes(twoFactorCode);
-              const isUsedBackupCode = foundUser.twoFactorAuth.usedBackupCodes?.includes(twoFactorCode);
-
-              if (isBackupCode && !isUsedBackupCode) {
-                const updatedUser = {
-                  ...foundUser,
-                  twoFactorAuth: {
-                    ...foundUser.twoFactorAuth,
-                    usedBackupCodes: [
-                      ...(foundUser.twoFactorAuth.usedBackupCodes || []),
-                      twoFactorCode
-                    ]
-                  }
-                };
-                localStorage.setItem(`user_${foundUser.id}`, JSON.stringify(updatedUser));
-              } else {
-                verifyTOTP(foundUser.twoFactorAuth.secret!, twoFactorCode).then(isValid => {
-                  if (!isValid) {
-                    reject(new Error('Invalid two-factor authentication code'));
-                    return;
-                  }
-
-                  const userData: User = {
-                    id: foundUser.id,
-                    email: foundUser.email,
-                    name: foundUser.name,
-                    createdAt: foundUser.createdAt,
-                  };
-                  setUser(userData);
-                  localStorage.setItem('current_user_id', foundUser.id);
-                  resolve({ requiresTwoFactor: false });
-                }).catch(() => {
-                  reject(new Error('Invalid two-factor authentication code'));
-                });
-                return;
-              }
-            }
-
-            const userData: User = {
-              id: foundUser.id,
-              email: foundUser.email,
-              name: foundUser.name,
-              createdAt: foundUser.createdAt,
-            };
-            setUser(userData);
-            localStorage.setItem('current_user_id', foundUser.id);
-            resolve({ requiresTwoFactor: false });
-          } catch (error) {
-            reject(error instanceof Error ? error : new Error('Login failed'));
-          }
-        }, 300);
-      });
-    } catch (error) {
-      throw error instanceof Error ? error : new Error('Login failed');
+    if (!res.ok) {
+      const data = await res.json();
+      throw new Error(data.error || 'Invalid email or password');
     }
+
+    const data = await res.json();
+
+    // Store tokens
+    localStorage.setItem('access_token', data.accessToken);
+    localStorage.setItem('refresh_token', data.refreshToken);
+
+    // Set user
+    setUser({
+      id: String(data.user.id),
+      email: data.user.email,
+      name: data.user.name,
+      createdAt: data.user.createdAt,
+    });
+
+    return { requiresTwoFactor: false };
   };
 
   const register = async (email: string, password: string, name?: string) => {
-    try {
-      await new Promise<void>((resolve, reject) => {
-        setTimeout(() => {
-          try {
-            const allUsers = Object.keys(localStorage)
-              .filter(key => key.startsWith('user_'))
-              .map(key => {
-                try {
-                  const item = localStorage.getItem(key);
-                  return item ? JSON.parse(item) : null;
-                } catch {
-                  return null;
-                }
-              })
-              .filter(Boolean) as StoredUser[];
+    const res = await apiFetch('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, name }),
+    });
 
-            const existingUser = allUsers.find(u => u.email === email);
-            if (existingUser) {
-              reject(new Error('Email already registered'));
-              return;
-            }
-
-            const newUser: StoredUser = {
-              id: `user_${Date.now()}`,
-              email,
-              password,
-              name,
-              createdAt: new Date().toISOString(),
-            };
-
-            localStorage.setItem(`user_${newUser.id}`, JSON.stringify(newUser));
-            localStorage.setItem('current_user_id', newUser.id);
-
-            setUser({
-              id: newUser.id,
-              email: newUser.email,
-              name: newUser.name,
-              createdAt: newUser.createdAt,
-            });
-
-            resolve();
-          } catch (error) {
-            reject(error instanceof Error ? error : new Error('Registration failed'));
-          }
-        }, 300);
-      });
-    } catch (error) {
-      throw error instanceof Error ? error : new Error('Registration failed');
+    if (!res.ok) {
+      const data = await res.json();
+      throw new Error(data.error || 'Registration failed');
     }
+
+    const data = await res.json();
+
+    // Store tokens
+    localStorage.setItem('access_token', data.accessToken);
+    localStorage.setItem('refresh_token', data.refreshToken);
+
+    // Set user
+    setUser({
+      id: String(data.user.id),
+      email: data.user.email,
+      name: data.user.name,
+      createdAt: data.user.createdAt,
+    });
   };
 
   const logout = async () => {
-    return new Promise<void>((resolve) => {
-      setTimeout(() => {
-        setUser(null);
-        localStorage.removeItem('current_user_id');
-        resolve();
-      }, 200);
-    });
+    try {
+      await apiFetch('/auth/logout', { method: 'POST' });
+    } catch {
+      // Even if the API call fails, clear local state
+    }
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+    setUser(null);
   };
 
   const enable2FA = async (secret: string, backupCodes: string[]) => {
     if (!user) throw new Error('Not authenticated');
-
-    const userKey = `user_${user.id}`;
-    const storedUser = localStorage.getItem(userKey);
-    if (!storedUser) throw new Error('User not found');
-
-    const userData: StoredUser = JSON.parse(storedUser);
-    const updatedUser: StoredUser = {
-      ...userData,
-      twoFactorAuth: {
-        enabled: true,
-        secret,
-        backupCodes,
-        usedBackupCodes: [],
-        enabledAt: new Date().toISOString(),
-      },
-    };
-
-    localStorage.setItem(userKey, JSON.stringify(updatedUser));
+    // 2FA setup is managed client-side with TOTP
+    // In a full implementation, the secret would be stored server-side
+    const key = `2fa_${user.id}`;
+    localStorage.setItem(key, JSON.stringify({
+      enabled: true,
+      secret,
+      backupCodes,
+      usedBackupCodes: [],
+      enabledAt: new Date().toISOString(),
+    }));
   };
 
   const disable2FA = async (code: string) => {
     if (!user) throw new Error('Not authenticated');
+    const key = `2fa_${user.id}`;
+    const stored = localStorage.getItem(key);
+    if (!stored) throw new Error('2FA is not enabled');
 
-    const userKey = `user_${user.id}`;
-    const storedUser = localStorage.getItem(userKey);
-    if (!storedUser) throw new Error('User not found');
+    const twoFA: TwoFactorAuth = JSON.parse(stored);
+    if (!twoFA.enabled) throw new Error('2FA is not enabled');
 
-    const userData: StoredUser = JSON.parse(storedUser);
-    
-    if (!userData.twoFactorAuth?.enabled) {
-      throw new Error('2FA is not enabled');
-    }
-
-    const isBackupCode = userData.twoFactorAuth.backupCodes?.includes(code);
-    const isUsedBackupCode = userData.twoFactorAuth.usedBackupCodes?.includes(code);
+    const isBackupCode = twoFA.backupCodes?.includes(code);
+    const isUsedBackupCode = twoFA.usedBackupCodes?.includes(code);
 
     if (isBackupCode && isUsedBackupCode) {
       throw new Error('This backup code has already been used');
@@ -279,48 +216,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isBackupCode && !isUsedBackupCode) {
       isValid = true;
     } else {
-      isValid = await verifyTOTP(userData.twoFactorAuth.secret!, code);
+      isValid = await verifyTOTP(twoFA.secret!, code);
     }
 
-    if (!isValid) {
-      throw new Error('Invalid authentication code');
-    }
+    if (!isValid) throw new Error('Invalid authentication code');
 
-    const updatedUser: StoredUser = {
-      ...userData,
-      twoFactorAuth: {
-        enabled: false,
-      },
-    };
-
-    localStorage.setItem(userKey, JSON.stringify(updatedUser));
+    localStorage.setItem(key, JSON.stringify({ enabled: false }));
   };
 
   const get2FAStatus = async (): Promise<TwoFactorAuth | null> => {
     if (!user) return null;
-
-    const userKey = `user_${user.id}`;
-    const storedUser = localStorage.getItem(userKey);
-    if (!storedUser) return null;
-
-    const userData: StoredUser = JSON.parse(storedUser);
-    return userData.twoFactorAuth || null;
+    const key = `2fa_${user.id}`;
+    const stored = localStorage.getItem(key);
+    if (!stored) return null;
+    return JSON.parse(stored);
   };
 
   const verify2FACode = async (code: string): Promise<boolean> => {
     if (!user) return false;
+    const key = `2fa_${user.id}`;
+    const stored = localStorage.getItem(key);
+    if (!stored) return false;
 
-    const userKey = `user_${user.id}`;
-    const storedUser = localStorage.getItem(userKey);
-    if (!storedUser) return false;
+    const twoFA: TwoFactorAuth = JSON.parse(stored);
+    if (!twoFA.enabled || !twoFA.secret) return false;
 
-    const userData: StoredUser = JSON.parse(storedUser);
-    
-    if (!userData.twoFactorAuth?.enabled || !userData.twoFactorAuth.secret) {
-      return false;
-    }
-
-    return verifyTOTP(userData.twoFactorAuth.secret, code);
+    return verifyTOTP(twoFA.secret, code);
   };
 
   return (
