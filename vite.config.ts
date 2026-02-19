@@ -8,6 +8,9 @@ import { resolve } from 'path'
 
 const projectRoot = process.env.PROJECT_ROOT || import.meta.dirname
 
+const serverHost = process.env.VITE_HOST || '0.0.0.0'
+const serverPort = Number(process.env.VITE_PORT || process.env.PORT || 5173)
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -17,6 +20,15 @@ export default defineConfig({
     createIconImportProxy() as PluginOption,
     sparkPlugin() as PluginOption,
   ],
+  server: {
+    host: serverHost,
+    port: serverPort,
+    strictPort: true,
+  },
+  preview: {
+    host: serverHost,
+    port: serverPort,
+  },
   resolve: {
     alias: {
       '@': resolve(projectRoot, 'src')
