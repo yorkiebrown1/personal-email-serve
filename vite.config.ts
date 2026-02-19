@@ -9,7 +9,15 @@ import { resolve } from 'path'
 const projectRoot = process.env.PROJECT_ROOT || import.meta.dirname
 
 const serverHost = process.env.VITE_HOST || '0.0.0.0'
-const serverPort = Number(process.env.VITE_PORT || process.env.PORT || 5173)
+const rawPort = process.env.VITE_PORT || process.env.PORT
+const parsedPort = rawPort ? Number.parseInt(rawPort, 10) : NaN
+const serverPort = Number.isFinite(parsedPort) ? parsedPort : 5173
+const sharedServerConfig = {
+  host: serverHost,
+  port: serverPort,
+  // Fail fast if the expected port is already bound so remote UI access stays predictable
+  strictPort: true,
+}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -20,15 +28,8 @@ export default defineConfig({
     createIconImportProxy() as PluginOption,
     sparkPlugin() as PluginOption,
   ],
-  server: {
-    host: serverHost,
-    port: serverPort,
-    strictPort: true,
-  },
-  preview: {
-    host: serverHost,
-    port: serverPort,
-  },
+  server: { ...sharedServerConfig },
+  preview: { ...sharedServerConfig },
   resolve: {
     alias: {
       '@': resolve(projectRoot, 'src')
