@@ -9,6 +9,7 @@ import { logger } from './utils/logger';
 
 // Import routes
 import attachmentsRouter from './routes/attachments';
+import authRouter from './routes/auth';
 import emailsRouter from './routes/emails';
 
 // Load environment variables
@@ -41,6 +42,7 @@ app.get('/health', (req, res) => {
 });
 
 // API routes
+app.use('/api/auth', authRouter);
 app.use('/api/attachments', attachmentsRouter);
 app.use('/api/emails', emailsRouter);
 

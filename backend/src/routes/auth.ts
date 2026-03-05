@@ -1,0 +1,122 @@
+import express, { Request, Response } from 'express';
+import bcrypt from 'bcrypt';
+import { z } from 'zod';
+import prisma from '../config/database';
+import {
+  authenticateToken,
+  generateToken,
+  generateRefreshToken,
+  AuthRequest,
+} from '../middleware/auth';
+import { authLimiter } from '../middleware/rateLimiter';
+import { logger } from '../utils/logger';
+
+const router = express.Router();
+
+// Apply auth rate limiter to all auth endpoints
+router.use(authLimiter);
+
+const registerSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(8),
+  name: z.string().optional(),
+});
+
+const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string(),
+});
+
+/**
+ * POST /api/auth/register
+ */
+router.post('/register', async (req: Request, res: Response) => {
+  try {
+    const result = registerSchema.safeParse(req.body);
+    if (!result.success) {
+      return res.status(400).json({ error: 'Invalid input', details: result.error.errors });
+    }
+
+    const { email, password, name } = result.data;
+
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      return res.status(409).json({ error: 'Email already registered' });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+
+    const user = await prisma.user.create({
+      data: { email, passwordHash, name },
+      select: { id: true, email: true, name: true, createdAt: true },
+    });
+
+    const token = generateToken(user.id);
+    const refreshToken = generateRefreshToken(user.id);
+
+    res.status(201).json({ token, refreshToken, user });
+  } catch (error) {
+    logger.error('Register error:', error);
+    res.status(500).json({ error: 'Registration failed' });
+  }
+});
+
+/**
+ * POST /api/auth/login
+ */
+router.post('/login', async (req: Request, res: Response) => {
+  try {
+    const result = loginSchema.safeParse(req.body);
+    if (!result.success) {
+      return res.status(400).json({ error: 'Invalid input', details: result.error.errors });
+    }
+
+    const { email, password } = result.data;
+
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    const valid = await bcrypt.compare(password, user.passwordHash);
+    if (!valid) {
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    const token = generateToken(user.id);
+    const refreshToken = generateRefreshToken(user.id);
+
+    const { passwordHash: _pw, ...userPublic } = user;
+
+    res.json({ token, refreshToken, user: userPublic });
+  } catch (error) {
+    logger.error('Login error:', error);
+    res.status(500).json({ error: 'Login failed' });
+  }
+});
+
+/**
+ * POST /api/auth/refresh
+ * Expects: Authorization: Bearer <refreshToken>
+ */
+router.post('/refresh', authenticateToken, async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.userId!;
+    const token = generateToken(userId);
+    res.json({ token });
+  } catch (error) {
+    logger.error('Refresh error:', error);
+    res.status(500).json({ error: 'Token refresh failed' });
+  }
+});
+
+/**
+ * POST /api/auth/logout
+ * Tokens are stateless JWTs; actual invalidation is handled client-side.
+ * For server-side invalidation, integrate a Redis token blacklist.
+ */
+router.post('/logout', authenticateToken, (_req: AuthRequest, res: Response) => {
+  res.json({ success: true, message: 'Logged out successfully' });
+});
+
+export default router;
