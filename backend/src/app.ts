@@ -10,6 +10,10 @@ import { logger } from './utils/logger';
 // Import routes
 import attachmentsRouter from './routes/attachments';
 import emailsRouter from './routes/emails';
+import labelsRouter from './routes/labels';
+import filtersRouter from './routes/filters';
+import settingsRouter from './routes/settings';
+// authRouter is expected from another in-flight PR
 
 // Load environment variables
 dotenv.config();
@@ -43,6 +47,9 @@ app.get('/health', (req, res) => {
 // API routes
 app.use('/api/attachments', attachmentsRouter);
 app.use('/api/emails', emailsRouter);
+app.use('/api/labels', labelsRouter);
+app.use('/api/filters', filtersRouter);
+app.use('/api/settings', settingsRouter);
 
 // 404 handler
 app.use(notFoundHandler);
