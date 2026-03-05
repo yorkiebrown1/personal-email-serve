@@ -57,6 +57,13 @@ const startServer = async () => {
     await connectRedis();
     logger.info('Redis connected successfully');
 
+    // Register Bull queue workers (side-effect imports that initialize queue processors)
+    await import('./workers/emailSync.worker');
+    await import('./workers/sendEmail.worker');
+    await import('./workers/scheduledEmailSender.worker');
+    await import('./workers/aiCategorization.worker');
+    logger.info('Background workers registered');
+
     // Start listening
     app.listen(PORT, () => {
       logger.info(`Server running on port ${PORT}`);

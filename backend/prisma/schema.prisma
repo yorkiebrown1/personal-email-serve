@@ -15,12 +15,13 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   
-  emails        Email[]
-  labels        Label[]
-  filters       Filter[]
-  settings      Settings?
-  mailAccounts  MailAccount[]
-  vacationReplies VacationReply[]
+  emails           Email[]
+  labels           Label[]
+  filters          Filter[]
+  settings         Settings?
+  mailAccounts     MailAccount[]
+  vacationReplies  VacationReply[]
+  scheduledEmails  ScheduledEmail[]
   
   @@map("users")
 }
@@ -198,4 +199,25 @@ model VacationReply {
   @@unique([userId, senderEmail])
   @@index([userId, repliedAt])
   @@map("vacation_replies")
+}
+
+model ScheduledEmail {
+  id           String    @id @default(cuid())
+  userId       Int
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  to           String[]
+  cc           String[]  @default([])
+  bcc          String[]  @default([])
+  subject      String
+  body         String    @db.Text
+  scheduledFor DateTime
+  timezone     String
+  status       String    @default("pending") // pending, sent, cancelled, failed
+  sentAt       DateTime?
+  error        String?   @db.Text
+  createdAt    DateTime  @default(now())
+  
+  @@index([userId, status])
+  @@index([scheduledFor, status])
+  @@map("scheduled_emails")
 }
