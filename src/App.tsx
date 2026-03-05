@@ -1,5 +1,5 @@
-import { useState, useMemo, useEffect } from 'react'
-import { useKV } from '@github/spark/hooks'
+import { useState, useMemo } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Toaster } from '@/components/ui/sonner'
 import { EmailSidebar } from '@/components/EmailSidebar'
 import { EmailListView } from '@/components/EmailListView'
@@ -13,51 +13,34 @@ import { SmartLabelManager } from '@/components/SmartLabelManager'
 import { MailServerDialog } from '@/components/MailServerDialog'
 import { Email, Label, EmailSettings, EmailFilter, SmartLabelConfig } from '@/lib/types'
 import { searchEmails, filterEmailsByFolder, getUnreadCount } from '@/lib/email-utils'
-import { processEmailWithFilters } from '@/lib/filter-utils'
 import { getDefaultSmartLabels } from '@/lib/ai-categorization'
 import { useAuth } from '@/contexts/AuthContext'
+import {
+  useEmails,
+  useLabels,
+  useFilters,
+  useSettings,
+  useUpdateEmail,
+  useBulkUpdateEmails,
+  useCreateLabel,
+  useDeleteLabel,
+  useCreateFilter,
+  useUpdateFilter,
+  useDeleteFilter,
+  useToggleFilter,
+  useUpdateSettings,
+  adaptApiEmail,
+  adaptApiLabel,
+  adaptApiFilter,
+  adaptApiSettings,
+  queryKeys,
+} from '@/hooks/useApi'
 
 function App() {
   const { logout } = useAuth()
-  const [emails, setEmails] = useKV<Email[]>('emails', [])
-  const [labels, setLabels] = useKV<Label[]>('labels', [])
-  const [filters, setFilters] = useKV<EmailFilter[]>('filters', [])
-  const [smartLabels, setSmartLabels] = useKV<SmartLabelConfig[]>('smartLabels', getDefaultSmartLabels())
-  const [settings, setSettings] = useKV<EmailSettings>('settings', {
-    displayDensity: 'comfortable',
-    conversationView: true,
-    readingPane: false,
-    emailsPerPage: 50,
-    autoAdvance: 'archive',
-    signature: '',
-    undoSendDelay: 10,
-    vacationResponder: {
-      enabled: false,
-      subject: '',
-      message: ''
-    },
-    customDomain: {
-      enabled: false,
-      domain: '',
-      displayName: '',
-      smtp: {
-        host: '',
-        port: 587,
-        username: '',
-        password: '',
-        encryption: 'tls',
-        authMethod: 'basic'
-      },
-      imap: {
-        host: '',
-        port: 993,
-        username: '',
-        password: '',
-        encryption: 'ssl'
-      }
-    }
-  })
+  const queryClient = useQueryClient()
 
+  // UI state — must be declared before React Query hooks that use them
   const [currentFolder, setCurrentFolder] = useState('inbox')
   const [currentLabelId, setCurrentLabelId] = useState<string>()
   const [selectedEmailId, setSelectedEmailId] = useState<string>()
@@ -71,26 +54,34 @@ function App() {
   const [smartLabelManagerOpen, setSmartLabelManagerOpen] = useState(false)
   const [mailServerOpen, setMailServerOpen] = useState(false)
 
-  useEffect(() => {
-    if (smartLabels && labels) {
-      const smartLabelNames = smartLabels.map(sl => sl.name)
-      const existingSmartLabelNames = labels.filter(l => l.isSmart).map(l => l.name)
-      
-      const missingSmartLabels = smartLabels.filter(sl => !existingSmartLabelNames.includes(sl.name))
-      
-      if (missingSmartLabels.length > 0) {
-        const newLabels: Label[] = missingSmartLabels.map(sl => ({
-          id: `label-smart-${sl.id}`,
-          name: sl.name,
-          color: sl.color,
-          isSmart: true,
-          description: sl.description
-        }))
-        
-        setLabels((current) => [...(current || []), ...newLabels])
-      }
-    }
-  }, [smartLabels, labels, setLabels])
+  // SmartLabels have no backend API — keep them in local state
+  const [smartLabels, setSmartLabels] = useState<SmartLabelConfig[]>(getDefaultSmartLabels())
+
+  // Fetch data from API using React Query
+  const { data: emailsData } = useEmails({ folder: currentFolder !== 'label' ? currentFolder : undefined })
+  const { data: apiLabels = [] } = useLabels()
+  const { data: apiFilters = [] } = useFilters()
+  const { data: apiSettings } = useSettings()
+
+  // Adapt API types to local types used by components
+  const emails: Email[] = useMemo(() => (emailsData?.data ?? []).map(adaptApiEmail), [emailsData])
+  const labels: Label[] = useMemo(() => apiLabels.map(adaptApiLabel), [apiLabels])
+  const filters: EmailFilter[] = useMemo(() => apiFilters.map(adaptApiFilter), [apiFilters])
+  const settings: EmailSettings | undefined = useMemo(
+    () => (apiSettings ? adaptApiSettings(apiSettings) : undefined),
+    [apiSettings]
+  )
+
+  // Mutations
+  const updateEmailMutation = useUpdateEmail()
+  const bulkUpdateEmailsMutation = useBulkUpdateEmails()
+  const createLabelMutation = useCreateLabel()
+  const deleteLabelMutation = useDeleteLabel()
+  const createFilterMutation = useCreateFilter()
+  const updateFilterMutation = useUpdateFilter()
+  const deleteFilterMutation = useDeleteFilter()
+  const toggleFilterMutation = useToggleFilter()
+  const updateSettingsMutation = useUpdateSettings()
 
   const filteredEmails = useMemo(() => {
     if (!emails) return []
@@ -129,19 +120,14 @@ function App() {
 
   const handleOpenEmail = (id: string) => {
     setSelectedEmailId(id)
-    setEmails((current) =>
-      (current || []).map((email) =>
-        email.id === id ? { ...email, read: true } : email
-      )
-    )
+    updateEmailMutation.mutate({ id: Number(id), updates: { read: true } })
   }
 
   const handleStarToggle = (id: string) => {
-    setEmails((current) =>
-      (current || []).map((email) =>
-        email.id === id ? { ...email, starred: !email.starred } : email
-      )
-    )
+    const email = emails.find(e => e.id === id)
+    if (email) {
+      updateEmailMutation.mutate({ id: Number(id), updates: { starred: !email.starred } })
+    }
   }
 
   const handleSelectEmail = (id: string) => {
@@ -157,170 +143,117 @@ function App() {
   }
 
   const handleBulkAction = (action: 'archive' | 'delete' | 'markRead' | 'markUnread' | 'label') => {
-    setEmails((current) =>
-      (current || []).map((email) => {
-        if (!selectedIds.includes(email.id)) return email
-
-        switch (action) {
-          case 'archive':
-            return { ...email, folder: 'archive' as const }
-          case 'delete':
-            return { ...email, folder: 'trash' as const }
-          case 'markRead':
-            return { ...email, read: true }
-          case 'markUnread':
-            return { ...email, read: false }
-          default:
-            return email
-        }
-      })
-    )
+    if (action === 'label') return // label bulk action not yet supported
+    const emailIds = selectedIds.map(Number)
+    bulkUpdateEmailsMutation.mutate({ emailIds, action })
     setSelectedIds([])
   }
 
   const handleMarkAllAsRead = () => {
-    setEmails((current) =>
-      (current || []).map((email) => {
-        if (filteredEmails.find(e => e.id === email.id)) {
-          return { ...email, read: true }
-        }
-        return email
-      })
-    )
+    const emailIds = filteredEmails.map(e => Number(e.id))
+    if (emailIds.length > 0) {
+      bulkUpdateEmailsMutation.mutate({ emailIds, action: 'markRead' })
+    }
   }
 
   const handleRefresh = () => {
     setSearchQuery('')
     setSelectedIds([])
     setSelectedEmailId(undefined)
+    queryClient.invalidateQueries({ queryKey: queryKeys.emails() })
   }
 
-  const handleSendEmail = (emailData: {
+  const handleSendEmail = (_emailData: {
     to: string[]
     cc: string[]
     bcc: string[]
     subject: string
     body: string
   }) => {
-    let newEmail: Email = {
-      id: `email-${Date.now()}`,
-      from: {
-        name: 'Me',
-        email: 'me@mailforge.app'
-      },
-      to: emailData.to,
-      cc: emailData.cc,
-      bcc: emailData.bcc,
-      subject: emailData.subject,
-      body: emailData.body.replace(/\n/g, '<br>'),
-      snippet: emailData.body.substring(0, 100),
-      timestamp: Date.now(),
-      read: true,
-      starred: false,
-      important: false,
-      labels: [],
-      folder: 'sent',
-      hasAttachments: false
-    }
-
-    newEmail = processEmailWithFilters(newEmail, filters || [])
-
-    setEmails((current) => [newEmail, ...(current || [])])
+    // TODO: Implement send email via backend API when a send/create endpoint is available
+    queryClient.invalidateQueries({ queryKey: queryKeys.emails() })
   }
 
   const handleCreateLabel = (name: string, color: string) => {
-    const newLabel: Label = {
-      id: `label-${Date.now()}`,
-      name,
-      color
-    }
-    setLabels((current) => [...(current || []), newLabel])
+    createLabelMutation.mutate({ name, color })
   }
 
   const handleDeleteLabel = (id: string) => {
-    setLabels((current) => (current || []).filter((l) => l.id !== id))
-    setEmails((current) =>
-      (current || []).map((email) => ({
-        ...email,
-        labels: (email.labels || []).filter((labelId) => labelId !== id)
-      }))
-    )
+    deleteLabelMutation.mutate(Number(id))
   }
 
   const handleEmailAction = (action: 'archive' | 'delete') => {
     if (!selectedEmailId) return
-
-    setEmails((current) =>
-      (current || []).map((email) =>
-        email.id === selectedEmailId
-          ? { ...email, folder: action === 'archive' ? 'archive' : 'trash' }
-          : email
-      )
-    )
+    const folder = action === 'archive' ? 'archive' : 'trash'
+    updateEmailMutation.mutate({ id: Number(selectedEmailId), updates: { folder } })
     setSelectedEmailId(undefined)
   }
 
   const handleCreateFilter = (filterData: Omit<EmailFilter, 'id' | 'createdAt' | 'lastModified'>) => {
-    const newFilter: EmailFilter = {
-      ...filterData,
-      id: `filter-${Date.now()}`,
-      createdAt: Date.now(),
-      lastModified: Date.now(),
-    }
-    setFilters((current) => [...(current || []), newFilter])
+    createFilterMutation.mutate({
+      name: filterData.name,
+      enabled: filterData.enabled,
+      matchAll: filterData.matchAll,
+      conditions: filterData.conditions
+        .filter(c => ['from', 'to', 'subject', 'body'].includes(c.type))
+        .map(c => ({
+          type: c.type as 'from' | 'to' | 'subject' | 'body',
+          matchType: c.matchType as 'contains' | 'equals' | 'startsWith' | 'endsWith',
+          value: c.value,
+        })),
+      actions: filterData.actions
+        .filter(a => ['archive', 'delete', 'markRead', 'addLabel'].includes(a.type))
+        .map(a => ({
+          type: a.type as 'archive' | 'delete' | 'markRead' | 'addLabel',
+          value: a.value,
+        })),
+    })
   }
 
   const handleUpdateFilter = (id: string, updates: Partial<EmailFilter>) => {
-    setFilters((current) =>
-      (current || []).map((filter) =>
-        filter.id === id
-          ? { ...filter, ...updates, lastModified: Date.now() }
-          : filter
-      )
-    )
+    updateFilterMutation.mutate({
+      id: Number(id),
+      data: {
+        name: updates.name,
+        enabled: updates.enabled,
+        matchAll: updates.matchAll,
+      },
+    })
   }
 
   const handleDeleteFilter = (id: string) => {
-    setFilters((current) => (current || []).filter((f) => f.id !== id))
+    deleteFilterMutation.mutate(Number(id))
   }
 
   const handleToggleFilter = (id: string, enabled: boolean) => {
-    setFilters((current) =>
-      (current || []).map((filter) =>
-        filter.id === id ? { ...filter, enabled, lastModified: Date.now() } : filter
-      )
-    )
+    toggleFilterMutation.mutate({ id: Number(id), enabled })
   }
 
-  const handleGenerateSampleEmails = (sampleEmails: Email[]) => {
-    const processedEmails = sampleEmails.map(email => 
-      processEmailWithFilters(email, filters || [])
-    )
-    setEmails((current) => [...processedEmails, ...(current || [])])
+  const handleGenerateSampleEmails = (_sampleEmails: Email[]) => {
+    // TODO: Implement sample email generation via backend API when endpoint is available
+    queryClient.invalidateQueries({ queryKey: queryKeys.emails() })
   }
 
-  const handleImportEmails = (importedEmails: Email[]) => {
-    const processedEmails = importedEmails.map(email => 
-      processEmailWithFilters(email, filters || [])
-    )
-    setEmails((current) => [...processedEmails, ...(current || [])])
+  const handleImportEmails = (_importedEmails: Email[]) => {
+    // TODO: Implement email import via backend API when endpoint is available
+    queryClient.invalidateQueries({ queryKey: queryKeys.emails() })
   }
 
   const handleUpdateSmartLabel = (id: string, updates: Partial<SmartLabelConfig>) => {
     setSmartLabels((current) =>
-      (current || []).map((label) =>
+      current.map((label) =>
         label.id === id ? { ...label, ...updates } : label
       )
     )
   }
 
   const handleDeleteSmartLabel = (id: string) => {
-    setSmartLabels((current) => (current || []).filter((l) => l.id !== id))
-    const smartLabel = smartLabels?.find(sl => sl.id === id)
+    const smartLabel = smartLabels.find(sl => sl.id === id)
+    setSmartLabels((current) => current.filter((l) => l.id !== id))
     if (smartLabel) {
-      const actualLabel = labels?.find(l => l.name === smartLabel.name && l.isSmart)
+      const actualLabel = labels.find(l => l.name === smartLabel.name && l.isSmart)
       if (actualLabel) {
-        setLabels((current) => (current || []).filter((l) => l.id !== actualLabel.id))
+        deleteLabelMutation.mutate(Number(actualLabel.id))
       }
     }
   }
@@ -332,20 +265,57 @@ function App() {
       createdAt: Date.now(),
       lastModified: Date.now()
     }
-    setSmartLabels((current) => [...(current || []), newSmartLabel])
-    
-    const newLabel: Label = {
-      id: `label-smart-${Date.now()}`,
+    setSmartLabels((current) => [...current, newSmartLabel])
+    createLabelMutation.mutate({
       name: labelData.name,
       color: labelData.color,
       isSmart: true,
-      description: labelData.description
-    }
-    setLabels((current) => [...(current || []), newLabel])
+      description: labelData.description,
+    })
+  }
+
+  const handleSettingsChange = (newSettings: EmailSettings) => {
+    updateSettingsMutation.mutate({
+      displayDensity: newSettings.displayDensity,
+      conversationView: newSettings.conversationView,
+      readingPane: newSettings.readingPane,
+      emailsPerPage: newSettings.emailsPerPage,
+      autoAdvance: newSettings.autoAdvance,
+      signature: newSettings.signature,
+      undoSendDelay: newSettings.undoSendDelay,
+      vacationResponder: newSettings.vacationResponder ? {
+        enabled: newSettings.vacationResponder.enabled,
+        startDate: newSettings.vacationResponder.startDate || '',
+        endDate: newSettings.vacationResponder.endDate || '',
+        message: newSettings.vacationResponder.message,
+        subject: newSettings.vacationResponder.subject,
+      } : undefined,
+    })
+  }
+
+  const handleSmartLabelUpdateEmails = (_updater: (emails: Email[]) => Email[]) => {
+    // TODO: AI categorization results are computed locally; persisting to backend
+    // requires a batch update API endpoint. Refresh emails to sync with server.
+    queryClient.invalidateQueries({ queryKey: queryKeys.emails() })
+  }
+
+  const defaultSettings: EmailSettings = {
+    displayDensity: 'comfortable',
+    conversationView: true,
+    readingPane: false,
+    emailsPerPage: 50,
+    autoAdvance: 'archive',
+    signature: '',
+    undoSendDelay: 10,
+    vacationResponder: {
+      enabled: false,
+      subject: '',
+      message: ''
+    },
   }
 
   const folderName = currentFolder === 'label' && currentLabelId
-    ? (labels || []).find((l) => l.id === currentLabelId)?.name || 'Label'
+    ? labels.find((l) => l.id === currentLabelId)?.name || 'Label'
     : currentFolder
 
   return (
@@ -356,7 +326,7 @@ function App() {
         onFolderChange={handleFolderChange}
         onComposeClick={() => setComposeOpen(true)}
         onSettingsClick={() => setSettingsOpen(true)}
-        labels={labels || []}
+        labels={labels}
         unreadCounts={unreadCounts}
         onCreateLabel={() => setLabelManagerOpen(true)}
         onManageFilters={() => setFilterManagerOpen(true)}
@@ -370,7 +340,7 @@ function App() {
         {selectedEmail ? (
           <EmailReader
             email={selectedEmail}
-            labels={labels || []}
+            labels={labels}
             onBack={() => setSelectedEmailId(undefined)}
             onReply={() => {
               setComposeOpen(true)
@@ -392,7 +362,7 @@ function App() {
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             folderName={folderName}
-            labels={labels || []}
+            labels={labels}
             onRefresh={handleRefresh}
             onMarkAllAsRead={handleMarkAllAsRead}
           />
@@ -410,50 +380,17 @@ function App() {
       <SettingsDialog
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        settings={settings || {
-          displayDensity: 'comfortable',
-          conversationView: true,
-          readingPane: false,
-          emailsPerPage: 50,
-          autoAdvance: 'archive',
-          signature: '',
-          undoSendDelay: 10,
-          vacationResponder: {
-            enabled: false,
-            subject: '',
-            message: ''
-          },
-          customDomain: {
-            enabled: false,
-            domain: '',
-            displayName: '',
-            smtp: {
-              host: '',
-              port: 587,
-              username: '',
-              password: '',
-              encryption: 'tls',
-              authMethod: 'basic'
-            },
-            imap: {
-              host: '',
-              port: 993,
-              username: '',
-              password: '',
-              encryption: 'ssl'
-            }
-          }
-        }}
-        onSettingsChange={setSettings}
-        emails={emails || []}
-        labels={labels || []}
+        settings={settings || defaultSettings}
+        onSettingsChange={handleSettingsChange}
+        emails={emails}
+        labels={labels}
         onImportEmails={handleImportEmails}
       />
 
       <LabelManager
         open={labelManagerOpen}
         onClose={() => setLabelManagerOpen(false)}
-        labels={labels || []}
+        labels={labels}
         onCreateLabel={handleCreateLabel}
         onDeleteLabel={handleDeleteLabel}
       />
@@ -461,8 +398,8 @@ function App() {
       <FilterManager
         open={filterManagerOpen}
         onClose={() => setFilterManagerOpen(false)}
-        filters={filters || []}
-        labels={labels || []}
+        filters={filters}
+        labels={labels}
         onCreateFilter={handleCreateFilter}
         onUpdateFilter={handleUpdateFilter}
         onDeleteFilter={handleDeleteFilter}
@@ -478,52 +415,19 @@ function App() {
       <SmartLabelManager
         open={smartLabelManagerOpen}
         onClose={() => setSmartLabelManagerOpen(false)}
-        smartLabels={smartLabels || []}
+        smartLabels={smartLabels}
         onUpdateSmartLabel={handleUpdateSmartLabel}
         onDeleteSmartLabel={handleDeleteSmartLabel}
         onCreateSmartLabel={handleCreateSmartLabel}
-        emails={emails || []}
-        labels={labels || []}
-        onUpdateEmails={setEmails}
+        emails={emails}
+        labels={labels}
+        onUpdateEmails={handleSmartLabelUpdateEmails}
       />
 
       <MailServerDialog
         open={mailServerOpen}
         onClose={() => setMailServerOpen(false)}
-        settings={settings || {
-          displayDensity: 'comfortable',
-          conversationView: true,
-          readingPane: false,
-          emailsPerPage: 50,
-          autoAdvance: 'archive',
-          signature: '',
-          undoSendDelay: 10,
-          vacationResponder: {
-            enabled: false,
-            subject: '',
-            message: ''
-          },
-          customDomain: {
-            enabled: false,
-            domain: '',
-            displayName: '',
-            smtp: {
-              host: '',
-              port: 587,
-              username: '',
-              password: '',
-              encryption: 'tls',
-              authMethod: 'basic'
-            },
-            imap: {
-              host: '',
-              port: 993,
-              username: '',
-              password: '',
-              encryption: 'ssl'
-            }
-          }
-        }}
+        settings={settings || defaultSettings}
       />
 
       <Toaster />
