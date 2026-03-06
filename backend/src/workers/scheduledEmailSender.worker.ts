@@ -6,13 +6,24 @@ import { logger } from '../utils/logger';
 const scheduledEmailQueue = new Queue('scheduled-emails', process.env.REDIS_URL!);
 
 // Check every minute for emails to send
-scheduledEmailQueue.add(
-  'check-scheduled',
-  {},
-  {
-    repeat: { cron: '* * * * *' },
+(async () => {
+  try {
+    const existingJobs = await scheduledEmailQueue.getRepeatableJobs();
+    const alreadyScheduled = existingJobs.some(j => j.name === 'check-scheduled');
+    if (!alreadyScheduled) {
+      await scheduledEmailQueue.add(
+        'check-scheduled',
+        {},
+        {
+          repeat: { cron: '* * * * *' },
+        }
+      );
+      logger.info('Registered check-scheduled repeating job');
+    }
+  } catch (error) {
+    logger.error('Failed to register check-scheduled repeating job:', error);
   }
-);
+})();
 
 scheduledEmailQueue.process('check-scheduled', async () => {
   const now = new Date();

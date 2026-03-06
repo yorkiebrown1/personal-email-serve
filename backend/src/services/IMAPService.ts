@@ -47,8 +47,13 @@ export async function connectIMAP(accountId: number): Promise<ImapFlow> {
     logger: false,
   });
 
-  await client.connect();
-  logger.info(`IMAP connected for account ${accountId}`);
+  try {
+    await client.connect();
+    logger.info(`IMAP connected for account ${accountId}`);
+  } catch (error) {
+    logger.error(`IMAP connection failed for account ${accountId}:`, error);
+    throw error;
+  }
 
   return client;
 }

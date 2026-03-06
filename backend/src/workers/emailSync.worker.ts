@@ -127,13 +127,24 @@ syncQueue.process(async (job) => {
 });
 
 // Trigger sync for all active accounts every 30 seconds
-syncQueue.add(
-  'sync-all-accounts',
-  {},
-  {
-    repeat: { every: 30000 },
+(async () => {
+  try {
+    const existingJobs = await syncQueue.getRepeatableJobs();
+    const alreadyScheduled = existingJobs.some(j => j.name === 'sync-all-accounts');
+    if (!alreadyScheduled) {
+      await syncQueue.add(
+        'sync-all-accounts',
+        {},
+        {
+          repeat: { every: 30000 },
+        }
+      );
+      logger.info('Registered sync-all-accounts repeating job');
+    }
+  } catch (error) {
+    logger.error('Failed to register sync-all-accounts repeating job:', error);
   }
-);
+})();
 
 syncQueue.process('sync-all-accounts', async () => {
   try {

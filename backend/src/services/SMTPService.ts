@@ -41,18 +41,23 @@ export async function sendEmail(options: SendEmailOptions): Promise<SentMessageI
     },
   });
 
-  const info: SentMessageInfo = await transporter.sendMail({
-    from: `"${mailAccount.displayName || ''}" <${mailAccount.smtpUsername}>`,
-    to,
-    cc,
-    bcc,
-    subject,
-    html,
-    text,
-    attachments,
-    inReplyTo,
-    references,
-  });
+  let info: SentMessageInfo;
+  try {
+    info = await transporter.sendMail({
+      from: `"${mailAccount.displayName || ''}" <${mailAccount.smtpUsername}>`,
+      to,
+      cc,
+      bcc,
+      subject,
+      html,
+      text,
+      attachments,
+      inReplyTo,
+      references,
+    });
+  } finally {
+    transporter.close();
+  }
 
   logger.info(`Email sent via SMTP for user ${userId}`, { messageId: info.messageId });
 
