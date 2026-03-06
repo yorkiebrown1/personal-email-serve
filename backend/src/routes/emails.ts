@@ -1,4 +1,4 @@
-import express, { Request, Response } from 'express';
+import express, { Response } from 'express';
 import { z } from 'zod';
 import nodemailer from 'nodemailer';
 import { v4 as uuidv4 } from 'uuid';
