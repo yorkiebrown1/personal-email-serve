@@ -15,12 +15,14 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   
-  emails        Email[]
-  labels        Label[]
-  filters       Filter[]
-  settings      Settings?
-  mailAccounts  MailAccount[]
+  emails          Email[]
+  labels          Label[]
+  filters         Filter[]
+  settings        Settings?
+  mailAccounts    MailAccount[]
   vacationReplies VacationReply[]
+  scheduledEmails ScheduledEmail[]
+  savedSearches   SavedSearch[]
   
   @@map("users")
 }
@@ -194,8 +196,44 @@ model VacationReply {
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   senderEmail String
   repliedAt   DateTime  @default(now())
+  createdAt   DateTime  @default(now())
   
   @@unique([userId, senderEmail])
   @@index([userId, repliedAt])
   @@map("vacation_replies")
+}
+
+model ScheduledEmail {
+  id           String    @id @default(cuid())
+  userId       Int
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  to           String[]
+  cc           String[]  @default([])
+  bcc          String[]  @default([])
+  subject      String
+  body         String    @db.Text
+  scheduledFor DateTime
+  timezone     String
+  createdAt    DateTime  @default(now())
+  status       String    @default("pending")
+  sentAt       DateTime?
+  error        String?   @db.Text
+
+  @@index([userId, status])
+  @@index([scheduledFor, status])
+  @@map("scheduled_emails")
+}
+
+model SavedSearch {
+  id        String   @id @default(cuid())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  query     String?
+  filters   Json
+  createdAt DateTime @default(now())
+  lastUsed  DateTime @default(now())
+
+  @@index([userId])
+  @@map("saved_searches")
 }
