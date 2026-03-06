@@ -11,7 +11,6 @@ import {
   Warning,
   Clock
 } from '@phosphor-icons/react'
-import { useKV } from '@github/spark/hooks'
 import { SyncStatus as SyncStatusType, simulateEmailSync } from '@/lib/mail-server-utils'
 import { EmailSettings } from '@/lib/types'
 import { formatDistanceToNow } from 'date-fns'
@@ -22,7 +21,7 @@ interface SyncManagerProps {
 }
 
 export function SyncManager({ settings, onSyncComplete }: SyncManagerProps) {
-  const [syncStatus, setSyncStatus] = useKV<SyncStatusType>('mail-sync-status', {
+  const [syncStatus, setSyncStatus] = useState<SyncStatusType>({
     isActive: false,
     progress: 0,
     currentFolder: '',
