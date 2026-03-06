@@ -23,33 +23,12 @@ scheduledEmailQueue.process('check-scheduled', async () => {
         status: 'pending',
         scheduledFor: { lte: now },
       },
-      include: {
-        user: {
-          include: {
-            settings: true,
-            mailAccounts: {
-              where: { enabled: true },
-              take: 1,
-            },
-          },
-        },
-      },
     });
 
     logger.info(`Scheduled email check: ${emailsToSend.length} emails to send`);
 
     for (const scheduledEmail of emailsToSend) {
       try {
-        const activeAccount = scheduledEmail.user.mailAccounts[0];
-        if (!activeAccount) {
-          logger.warn(`No active mail account for user ${scheduledEmail.userId}, skipping scheduled email ${scheduledEmail.id}`);
-          await prisma.scheduledEmail.update({
-            where: { id: scheduledEmail.id },
-            data: { status: 'failed', error: 'No active mail account' },
-          });
-          continue;
-        }
-
         await sendEmail({
           userId: scheduledEmail.userId,
           to: scheduledEmail.to,
