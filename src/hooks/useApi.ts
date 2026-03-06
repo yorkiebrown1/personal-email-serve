@@ -7,6 +7,7 @@ import type {
   Settings as ApiSettings,
   FilterCondition,
   FilterAction,
+  SendEmailData,
 } from '@/api/client'
 
 // ============================================================================
@@ -76,6 +77,16 @@ export function useBulkUpdateEmails() {
   return useMutation({
     mutationFn: ({ emailIds, action, value }: { emailIds: number[]; action: 'archive' | 'delete' | 'markRead' | 'markUnread' | 'addLabel'; value?: string }) =>
       apiClient.bulkUpdateEmails(emailIds, action, value),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['emails'] })
+    },
+  })
+}
+
+export function useSendEmail() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: SendEmailData) => apiClient.sendEmail(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['emails'] })
     },

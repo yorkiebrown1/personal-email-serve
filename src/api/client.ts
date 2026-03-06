@@ -175,6 +175,17 @@ export interface ApiError {
   details?: unknown;
 }
 
+export interface SendEmailData {
+  to: string[];
+  cc?: string[];
+  bcc?: string[];
+  subject: string;
+  body: string;
+  inReplyTo?: string;
+  references?: string;
+  attachments?: number[];
+}
+
 class ApiClient {
   private token: string | null = null;
   private refreshToken: string | null = null;
@@ -471,6 +482,13 @@ class ApiClient {
     return this.request('/emails/bulk', {
       method: 'POST',
       body: JSON.stringify({ emailIds, action, value }),
+    });
+  }
+
+  async sendEmail(data: SendEmailData): Promise<Email> {
+    return this.request<Email>('/emails', {
+      method: 'POST',
+      body: JSON.stringify(data),
     });
   }
 

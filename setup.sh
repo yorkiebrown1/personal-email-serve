@@ -83,10 +83,10 @@ if [ ! -f ".env" ]; then
     echo -e "${YELLOW}🔐 Generating secure environment variables...${NC}"
     
     # Generate secure random keys
-    ENCRYPTION_KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
-    JWT_SECRET=$(node -e "console.log(require('crypto').randomBytes(64).toString('hex'))")
-    DB_PASSWORD=$(node -e "console.log(require('crypto').randomBytes(16).toString('hex'))")
-    REDIS_PASSWORD=$(node -e "console.log(require('crypto').randomBytes(16).toString('hex'))")
+    ENCRYPTION_KEY=$(openssl rand -hex 32)
+    JWT_SECRET=$(openssl rand -hex 64)
+    DB_PASSWORD=$(openssl rand -hex 16)
+    REDIS_PASSWORD=$(openssl rand -hex 16)
     
     cat > .env << EOF
 # MailForge Environment Configuration
