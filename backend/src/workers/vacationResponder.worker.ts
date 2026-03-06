@@ -22,7 +22,7 @@ interface VacationJob {
 }
 
 vacationQueue.process(async (job) => {
-  const { userId, emailId, senderEmail, _senderName } = job.data as VacationJob;
+  const { userId, emailId, senderEmail, senderName: _senderName } = job.data as VacationJob;
 
   try {
     // Get user settings
