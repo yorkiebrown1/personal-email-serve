@@ -1,5 +1,6 @@
 import express, { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
+import crypto from 'crypto';
 import { z } from 'zod';
 import prisma from '../config/database';
 import {
@@ -12,6 +13,8 @@ import { authLimiter } from '../middleware/rateLimiter';
 import { logger } from '../utils/logger';
 
 const router = express.Router();
+
+const PASSWORD_RESET_TOKEN_EXPIRY_MS = 60 * 60 * 1000; // 1 hour
 
 // Apply auth rate limiter to all auth endpoints
 router.use(authLimiter);
@@ -117,6 +120,86 @@ router.post('/refresh', authenticateToken, async (req: AuthRequest, res: Respons
  */
 router.post('/logout', authenticateToken, (_req: AuthRequest, res: Response) => {
   res.json({ success: true, message: 'Logged out successfully' });
+});
+
+const requestPasswordResetSchema = z.object({
+  email: z.string().email(),
+});
+
+const resetPasswordSchema = z.object({
+  token: z.string(),
+  password: z.string().min(8),
+});
+
+/**
+ * POST /api/auth/request-password-reset
+ */
+router.post('/request-password-reset', async (req: Request, res: Response) => {
+  try {
+    const result = requestPasswordResetSchema.safeParse(req.body);
+    if (!result.success) {
+      return res.status(400).json({ error: 'Invalid input', details: result.error.errors });
+    }
+
+    const { email } = result.data;
+
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (user) {
+      const token = crypto.randomBytes(32).toString('hex');
+      const expiresAt = new Date(Date.now() + PASSWORD_RESET_TOKEN_EXPIRY_MS);
+
+      await prisma.passwordResetToken.create({
+        data: { userId: user.id, token, expiresAt },
+      });
+
+      // No email service configured yet — log for development use
+      logger.info(`Password reset token for ${email}: ${token}`);
+    }
+
+    // Always return success to avoid leaking account existence
+    res.json({ success: true, message: 'If an account exists, reset instructions have been sent' });
+  } catch (error) {
+    logger.error('Request password reset error:', error);
+    res.status(500).json({ error: 'Failed to process request' });
+  }
+});
+
+/**
+ * POST /api/auth/reset-password
+ */
+router.post('/reset-password', async (req: Request, res: Response) => {
+  try {
+    const result = resetPasswordSchema.safeParse(req.body);
+    if (!result.success) {
+      return res.status(400).json({ error: 'Invalid input', details: result.error.errors });
+    }
+
+    const { token, password } = result.data;
+
+    const resetToken = await prisma.passwordResetToken.findUnique({ where: { token } });
+
+    if (!resetToken || resetToken.usedAt || resetToken.expiresAt < new Date()) {
+      return res.status(400).json({ error: 'Invalid or expired reset token' });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: resetToken.userId },
+        data: { passwordHash },
+      }),
+      prisma.passwordResetToken.update({
+        where: { id: resetToken.id },
+        data: { usedAt: new Date() },
+      }),
+    ]);
+
+    res.json({ success: true, message: 'Password has been reset successfully' });
+  } catch (error) {
+    logger.error('Reset password error:', error);
+    res.status(500).json({ error: 'Failed to reset password' });
+  }
 });
 
 export default router;
