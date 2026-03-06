@@ -1,7 +1,11 @@
 import express, { Request, Response } from 'express';
+import { z } from 'zod';
+import nodemailer from 'nodemailer';
+import { v4 as uuidv4 } from 'uuid';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { ThreadingService } from '../services/ThreadingService';
 import prisma from '../config/database';
+import { decrypt } from '../utils/encryption';
 import { logger } from '../utils/logger';
 
 const router = express.Router();
@@ -126,10 +130,166 @@ router.get(
   }
 );
 
+const sendEmailSchema = z.object({
+  to: z.array(z.string().email()),
+  cc: z.array(z.string().email()).optional(),
+  bcc: z.array(z.string().email()).optional(),
+  subject: z.string().min(1),
+  body: z.string(),
+  isDraft: z.boolean().optional(),
+  attachments: z.array(z.any()).optional(),
+});
+
 /**
- * GET /api/emails/:id
- * Get a specific email by ID
+ * POST /api/emails
+ * Send a new email or save as draft
  */
+router.post(
+  '/',
+  authenticateToken,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const userId = req.userId!;
+
+      const parsed = sendEmailSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      }
+
+      const { to, cc, bcc, subject, body, isDraft, attachments } = parsed.data;
+
+      if (isDraft) {
+        const email = await prisma.email.create({
+          data: {
+            userId,
+            messageId: uuidv4(),
+            from: { name: '', email: '' },
+            to,
+            cc: cc ?? [],
+            bcc: bcc ?? [],
+            subject,
+            body,
+            snippet: body.substring(0, 200),
+            timestamp: new Date(),
+            folder: 'drafts',
+            attachments: attachments ?? [],
+          },
+        });
+        return res.status(201).json(email);
+      }
+
+      // Get user's active mail account to send via
+      const mailAccount = await prisma.mailAccount.findFirst({
+        where: { userId, enabled: true },
+      });
+
+      if (!mailAccount) {
+        return res.status(400).json({ error: 'No active mail account configured' });
+      }
+
+      const secure = mailAccount.smtpEncryption === 'ssl' || mailAccount.smtpEncryption === 'tls';
+
+      const transporter = nodemailer.createTransport({
+        host: mailAccount.smtpHost,
+        port: mailAccount.smtpPort,
+        secure,
+        auth: {
+          user: mailAccount.smtpUsername,
+          pass: decrypt(mailAccount.smtpPasswordEnc),
+        },
+      });
+
+      const messageId = uuidv4();
+
+      await transporter.sendMail({
+        messageId,
+        from: mailAccount.smtpUsername,
+        to: to.join(', '),
+        cc: cc?.join(', '),
+        bcc: bcc?.join(', '),
+        subject,
+        html: body,
+      });
+
+      const email = await prisma.email.create({
+        data: {
+          userId,
+          messageId,
+          from: { name: mailAccount.displayName ?? '', email: mailAccount.smtpUsername },
+          to,
+          cc: cc ?? [],
+          bcc: bcc ?? [],
+          subject,
+          body,
+          snippet: body.substring(0, 200),
+          timestamp: new Date(),
+          folder: 'sent',
+          attachments: attachments ?? [],
+        },
+      });
+
+      res.status(201).json(email);
+    } catch (error) {
+      logger.error('Send email error:', error);
+      res.status(500).json({ error: 'Failed to send email' });
+    }
+  }
+);
+
+/**
+ * GET /api/emails/search
+ * Full-text search across emails for the authenticated user
+ */
+router.get(
+  '/search',
+  authenticateToken,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const userId = req.userId!;
+      const q = (req.query.q as string) || '';
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 50;
+      const skip = (page - 1) * limit;
+
+      if (!q) {
+        return res.status(400).json({ error: 'Search query is required' });
+      }
+
+      const where = {
+        userId,
+        OR: [
+          { subject: { contains: q, mode: 'insensitive' as const } },
+          { body: { contains: q, mode: 'insensitive' as const } },
+          { snippet: { contains: q, mode: 'insensitive' as const } },
+        ],
+      };
+
+      const [emails, total] = await Promise.all([
+        prisma.email.findMany({
+          where,
+          skip,
+          take: limit,
+          orderBy: { timestamp: 'desc' },
+          include: {
+            labels: {
+              include: {
+                label: true,
+              },
+            },
+          },
+        }),
+        prisma.email.count({ where }),
+      ]);
+
+      res.json({ emails, total, page, limit });
+    } catch (error) {
+      logger.error('Search emails error:', error);
+      res.status(500).json({ error: 'Failed to search emails' });
+    }
+  }
+);
+
+
 router.get(
   '/:id',
   authenticateToken,
