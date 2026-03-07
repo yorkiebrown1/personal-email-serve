@@ -44,10 +44,16 @@ services:
       NODE_ENV: production
       PORT: 3000
       DATABASE_URL: postgresql://mailforge:${POSTGRES_PASSWORD}@postgres:5432/mailforge_db
-      REDIS_URL: ${REDIS_PASSWORD:+redis://:${REDIS_PASSWORD}@redis:6379}${REDIS_PASSWORD:-redis://redis:6379}
+      REDIS_URL: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
       JWT_SECRET: ${JWT_SECRET}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      DEFAULT_SMTP_HOST: ${DEFAULT_SMTP_HOST:-}
+      DEFAULT_SMTP_PORT: ${DEFAULT_SMTP_PORT:-587}
+      DEFAULT_IMAP_HOST: ${DEFAULT_IMAP_HOST:-}
+      DEFAULT_IMAP_PORT: ${DEFAULT_IMAP_PORT:-993}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     ports:
       - '3000:3000'
     volumes:
