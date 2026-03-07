@@ -1,16 +1,16 @@
-import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Checkbox } from '@/components/ui/checkbox'
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
-import { EmailListItem } from './EmailListItem'
-import { Email, Label } from '@/lib/types'
+} from '@/components/ui/dropdown-menu';
+import { EmailListItem } from './EmailListItem';
+import { Email, Label } from '@/lib/types';
 import {
   MagnifyingGlass,
   DotsThree,
@@ -19,7 +19,7 @@ import {
   EnvelopeOpen,
   Envelope,
   Tag
-} from '@phosphor-icons/react'
+} from '@phosphor-icons/react';
 
 interface EmailListViewProps {
   emails: Email[]
@@ -52,8 +52,8 @@ export function EmailListView({
   onRefresh,
   onMarkAllAsRead
 }: EmailListViewProps) {
-  const [showCheckboxes] = useState(selectedIds.length > 0)
-  const allSelected = emails.length > 0 && selectedIds.length === emails.length
+  const [showCheckboxes] = useState(selectedIds.length > 0);
+  const allSelected = emails.length > 0 && selectedIds.length === emails.length;
 
   return (
     <div className="flex h-full flex-col">
@@ -174,5 +174,5 @@ export function EmailListView({
         )}
       </ScrollArea>
     </div>
-  )
+  );
 }

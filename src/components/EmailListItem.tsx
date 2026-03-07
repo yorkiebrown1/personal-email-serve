@@ -1,11 +1,11 @@
-import { Checkbox } from '@/components/ui/checkbox'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { Star, Paperclip, Sparkle } from '@phosphor-icons/react'
-import { Email, Label } from '@/lib/types'
-import { getInitials, formatTimestamp } from '@/lib/email-utils'
-import { cn } from '@/lib/utils'
+import { Checkbox } from '@/components/ui/checkbox';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Star, Paperclip, Sparkle } from '@phosphor-icons/react';
+import { Email, Label } from '@/lib/types';
+import { getInitials, formatTimestamp } from '@/lib/email-utils';
+import { cn } from '@/lib/utils';
 
 interface EmailListItemProps {
   email: Email
@@ -27,13 +27,13 @@ export function EmailListItem({
   labels
 }: EmailListItemProps) {
   const handleStarClick = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    onStarToggle(email.id)
-  }
+    e.stopPropagation();
+    onStarToggle(email.id);
+  };
 
   const handleCheckboxChange = (e: React.MouseEvent) => {
-    e.stopPropagation()
-  }
+    e.stopPropagation();
+  };
 
   return (
     <div
@@ -98,7 +98,7 @@ export function EmailListItem({
           {email.labels && email.labels.length > 0 && labels && (
             <div className="flex gap-1">
               {email.labels.slice(0, 2).map((labelId) => {
-                const label = labels.find(l => l.id === labelId)
+                const label = labels.find(l => l.id === labelId);
                 return label ? (
                   <Badge
                     key={labelId}
@@ -109,7 +109,7 @@ export function EmailListItem({
                     {label.isSmart && <Sparkle size={10} weight="fill" />}
                     {label.name}
                   </Badge>
-                ) : null
+                ) : null;
               })}
               {email.labels.length > 2 && (
                 <Badge variant="outline" className="text-xs">
@@ -136,5 +136,5 @@ export function EmailListItem({
         )}
       </div>
     </div>
-  )
+  );
 }

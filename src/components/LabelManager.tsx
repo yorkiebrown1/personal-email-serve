@@ -1,12 +1,12 @@
-import { useState } from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label as UILabel } from '@/components/ui/label'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Label } from '@/lib/types'
-import { Trash, Plus } from '@phosphor-icons/react'
-import { toast } from 'sonner'
+import { useState } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label as UILabel } from '@/components/ui/label';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Label } from '@/lib/types';
+import { Trash, Plus } from '@phosphor-icons/react';
+import { toast } from 'sonner';
 
 interface LabelManagerProps {
   open: boolean
@@ -21,7 +21,7 @@ const PRESET_COLORS = [
   '#22C55E', '#10B981', '#14B8A6', '#06B6D4', '#0EA5E9',
   '#3B82F6', '#6366F1', '#8B5CF6', '#A855F7', '#D946EF',
   '#EC4899', '#F43F5E'
-]
+];
 
 export function LabelManager({
   open,
@@ -30,25 +30,25 @@ export function LabelManager({
   onCreateLabel,
   onDeleteLabel
 }: LabelManagerProps) {
-  const [newLabelName, setNewLabelName] = useState('')
-  const [selectedColor, setSelectedColor] = useState(PRESET_COLORS[0])
+  const [newLabelName, setNewLabelName] = useState('');
+  const [selectedColor, setSelectedColor] = useState(PRESET_COLORS[0]);
 
   const handleCreate = () => {
     if (!newLabelName.trim()) {
-      toast.error('Please enter a label name')
-      return
+      toast.error('Please enter a label name');
+      return;
     }
 
     if (labels.some(l => l.name.toLowerCase() === newLabelName.toLowerCase())) {
-      toast.error('A label with this name already exists')
-      return
+      toast.error('A label with this name already exists');
+      return;
     }
 
-    onCreateLabel(newLabelName.trim(), selectedColor)
-    setNewLabelName('')
-    setSelectedColor(PRESET_COLORS[0])
-    toast.success('Label created')
-  }
+    onCreateLabel(newLabelName.trim(), selectedColor);
+    setNewLabelName('');
+    setSelectedColor(PRESET_COLORS[0]);
+    toast.success('Label created');
+  };
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -117,8 +117,8 @@ export function LabelManager({
                         size="icon"
                         className="h-8 w-8"
                         onClick={() => {
-                          onDeleteLabel(label.id)
-                          toast.success('Label deleted')
+                          onDeleteLabel(label.id);
+                          toast.success('Label deleted');
                         }}
                       >
                         <Trash size={16} />
@@ -132,5 +132,5 @@ export function LabelManager({
         </div>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

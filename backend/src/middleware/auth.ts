@@ -27,7 +27,7 @@ export function authenticateToken(
     const decoded = jwt.verify(token, JWT_SECRET) as { userId: number };
     req.userId = decoded.userId;
     next();
-  } catch (error) {
+  } catch (_error) {
     return res.status(403).json({ error: 'Invalid or expired token' });
   }
 }

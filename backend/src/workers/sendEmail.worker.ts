@@ -12,7 +12,7 @@ interface EmailData {
   bcc?: string[];
   subject: string;
   html: string;
-  attachments?: any[];
+  attachments?: Record<string, unknown>[];
 }
 
 interface SendEmailJob {

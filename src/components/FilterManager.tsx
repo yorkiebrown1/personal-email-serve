@@ -1,22 +1,21 @@
-import { useState } from 'react'
+import { useState } from 'react';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Separator } from '@/components/ui/separator'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Badge } from '@/components/ui/badge'
-import { Plus, Trash, Funnel, X, Check } from '@phosphor-icons/react'
-import { EmailFilter, FilterCondition, FilterAction, Label as EmailLabel } from '@/lib/types'
-import { toast } from 'sonner'
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Plus, Trash, Funnel, X, Check } from '@phosphor-icons/react';
+import { EmailFilter, FilterCondition, FilterAction, Label as EmailLabel } from '@/lib/types';
+import { toast } from 'sonner';
 
 interface FilterManagerProps {
   open: boolean
@@ -39,30 +38,30 @@ export function FilterManager({
   onDeleteFilter,
   onToggleFilter,
 }: FilterManagerProps) {
-  const [editingFilterId, setEditingFilterId] = useState<string | null>(null)
-  const [isCreating, setIsCreating] = useState(false)
+  const [editingFilterId, setEditingFilterId] = useState<string | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
 
   const handleCreateNew = () => {
-    setIsCreating(true)
-    setEditingFilterId(null)
-  }
+    setIsCreating(true);
+    setEditingFilterId(null);
+  };
 
   const handleEditFilter = (id: string) => {
-    setEditingFilterId(id)
-    setIsCreating(false)
-  }
+    setEditingFilterId(id);
+    setIsCreating(false);
+  };
 
   const handleCancelEdit = () => {
-    setEditingFilterId(null)
-    setIsCreating(false)
-  }
+    setEditingFilterId(null);
+    setIsCreating(false);
+  };
 
   const handleDeleteFilter = (id: string) => {
-    onDeleteFilter(id)
-    toast.success('Filter deleted')
-  }
+    onDeleteFilter(id);
+    toast.success('Filter deleted');
+  };
 
-  const editingFilter = editingFilterId ? filters.find(f => f.id === editingFilterId) : null
+  const editingFilter = editingFilterId ? filters.find(f => f.id === editingFilterId) : null;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -109,8 +108,8 @@ export function FilterManager({
                           <Switch
                             checked={filter.enabled}
                             onCheckedChange={(enabled) => {
-                              onToggleFilter(filter.id, enabled)
-                              toast.success(enabled ? 'Filter enabled' : 'Filter disabled')
+                              onToggleFilter(filter.id, enabled);
+                              toast.success(enabled ? 'Filter enabled' : 'Filter disabled');
                             }}
                             onClick={(e) => e.stopPropagation()}
                           />
@@ -133,13 +132,13 @@ export function FilterManager({
                 labels={labels}
                 onSave={(filterData) => {
                   if (editingFilter) {
-                    onUpdateFilter(editingFilter.id, filterData)
-                    toast.success('Filter updated')
+                    onUpdateFilter(editingFilter.id, filterData);
+                    toast.success('Filter updated');
                   } else {
-                    onCreateFilter(filterData)
-                    toast.success('Filter created')
+                    onCreateFilter(filterData);
+                    toast.success('Filter created');
                   }
-                  handleCancelEdit()
+                  handleCancelEdit();
                 }}
                 onCancel={handleCancelEdit}
                 onDelete={editingFilter ? () => handleDeleteFilter(editingFilter.id) : undefined}
@@ -159,7 +158,7 @@ export function FilterManager({
         </div>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
 
 interface FilterEditorProps {
@@ -171,10 +170,10 @@ interface FilterEditorProps {
 }
 
 function FilterEditor({ filter, labels, onSave, onCancel, onDelete }: FilterEditorProps) {
-  const [name, setName] = useState(filter?.name || '')
-  const [enabled, setEnabled] = useState(filter?.enabled ?? true)
-  const [matchAll, setMatchAll] = useState(filter?.matchAll ?? true)
-  const [priority, setPriority] = useState(filter?.priority ?? 0)
+  const [name, setName] = useState(filter?.name || '');
+  const [enabled, setEnabled] = useState(filter?.enabled ?? true);
+  const [matchAll, setMatchAll] = useState(filter?.matchAll ?? true);
+  const [priority] = useState(filter?.priority ?? 0);
   const [conditions, setConditions] = useState<FilterCondition[]>(
     filter?.conditions || [
       {
@@ -184,10 +183,10 @@ function FilterEditor({ filter, labels, onSave, onCancel, onDelete }: FilterEdit
         value: '',
       },
     ]
-  )
+  );
   const [actions, setActions] = useState<FilterAction[]>(
     filter?.actions || [{ type: 'markAsRead' }]
-  )
+  );
 
   const handleAddCondition = () => {
     setConditions([
@@ -198,38 +197,38 @@ function FilterEditor({ filter, labels, onSave, onCancel, onDelete }: FilterEdit
         matchType: 'contains',
         value: '',
       },
-    ])
-  }
+    ]);
+  };
 
   const handleRemoveCondition = (id: string) => {
-    setConditions(conditions.filter((c) => c.id !== id))
-  }
+    setConditions(conditions.filter((c) => c.id !== id));
+  };
 
   const handleUpdateCondition = (id: string, updates: Partial<FilterCondition>) => {
-    setConditions(conditions.map((c) => (c.id === id ? { ...c, ...updates } : c)))
-  }
+    setConditions(conditions.map((c) => (c.id === id ? { ...c, ...updates } : c)));
+  };
 
   const handleAddAction = () => {
-    setActions([...actions, { type: 'markAsRead' }])
-  }
+    setActions([...actions, { type: 'markAsRead' }]);
+  };
 
   const handleRemoveAction = (index: number) => {
-    setActions(actions.filter((_, i) => i !== index))
-  }
+    setActions(actions.filter((_, i) => i !== index));
+  };
 
   const handleUpdateAction = (index: number, updates: Partial<FilterAction>) => {
-    setActions(actions.map((a, i) => (i === index ? { ...a, ...updates } : a)))
-  }
+    setActions(actions.map((a, i) => (i === index ? { ...a, ...updates } : a)));
+  };
 
   const handleSave = () => {
     if (!name.trim()) {
-      toast.error('Please enter a filter name')
-      return
+      toast.error('Please enter a filter name');
+      return;
     }
 
     if (conditions.some((c) => !c.value.trim() && c.type !== 'hasAttachment')) {
-      toast.error('Please fill in all condition values')
-      return
+      toast.error('Please fill in all condition values');
+      return;
     }
 
     onSave({
@@ -239,8 +238,8 @@ function FilterEditor({ filter, labels, onSave, onCancel, onDelete }: FilterEdit
       conditions,
       actions,
       priority,
-    })
-  }
+    });
+  };
 
   return (
     <ScrollArea className="h-full">
@@ -287,7 +286,7 @@ function FilterEditor({ filter, labels, onSave, onCancel, onDelete }: FilterEdit
           </div>
 
           <div className="space-y-3">
-            {conditions.map((condition, index) => (
+            {conditions.map((condition) => (
               <div key={condition.id} className="flex gap-2 items-start">
                 <div className="flex-1 space-y-2">
                   <div className="flex gap-2">
@@ -460,5 +459,5 @@ function FilterEditor({ filter, labels, onSave, onCancel, onDelete }: FilterEdit
         </div>
       </div>
     </ScrollArea>
-  )
+  );
 }

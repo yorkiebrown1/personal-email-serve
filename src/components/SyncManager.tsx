@@ -1,19 +1,19 @@
-import { useState, useEffect } from 'react'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
-import { Progress } from '@/components/ui/progress'
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
 import { 
   ArrowsClockwise, 
   CheckCircle, 
   CircleNotch,
   Warning,
   Clock
-} from '@phosphor-icons/react'
-import { SyncStatus as SyncStatusType, simulateEmailSync } from '@/lib/mail-server-utils'
-import { EmailSettings } from '@/lib/types'
-import { formatDistanceToNow } from 'date-fns'
+} from '@phosphor-icons/react';
+import { SyncStatus as SyncStatusType, simulateEmailSync } from '@/lib/mail-server-utils';
+import { EmailSettings } from '@/lib/types';
+import { formatDistanceToNow } from 'date-fns';
 
 interface SyncManagerProps {
   settings: EmailSettings
@@ -27,26 +27,23 @@ export function SyncManager({ settings, onSyncComplete }: SyncManagerProps) {
     currentFolder: '',
     totalEmails: 0,
     syncedEmails: 0
-  })
-  const [isManualSync, setIsManualSync] = useState(false)
+  });
 
   const handleSync = async () => {
-    setIsManualSync(true)
     setSyncStatus({
       isActive: true,
       progress: 0,
       currentFolder: 'Starting...',
       totalEmails: 0,
       syncedEmails: 0
-    })
+    });
 
     await simulateEmailSync((status) => {
-      setSyncStatus(status)
-    })
+      setSyncStatus(status);
+    });
 
-    setIsManualSync(false)
-    onSyncComplete?.()
-  }
+    onSyncComplete?.();
+  };
 
   const getStatusBadge = () => {
     if (syncStatus?.isActive) {
@@ -55,7 +52,7 @@ export function SyncManager({ settings, onSyncComplete }: SyncManagerProps) {
           <CircleNotch className="animate-spin" size={12} />
           Syncing
         </Badge>
-      )
+      );
     }
     
     if (syncStatus?.lastSyncTime) {
@@ -64,15 +61,15 @@ export function SyncManager({ settings, onSyncComplete }: SyncManagerProps) {
           <CheckCircle size={12} weight="fill" className="text-green-600" />
           Synced
         </Badge>
-      )
+      );
     }
 
-    return <Badge variant="outline">Not synced</Badge>
-  }
+    return <Badge variant="outline">Not synced</Badge>;
+  };
 
   const canSync = settings.customDomain?.enabled && 
                   settings.customDomain.imap.host && 
-                  settings.customDomain.imap.username
+                  settings.customDomain.imap.username;
 
   return (
     <Card>
@@ -176,5 +173,5 @@ export function SyncManager({ settings, onSyncComplete }: SyncManagerProps) {
         )}
       </CardContent>
     </Card>
-  )
+  );
 }

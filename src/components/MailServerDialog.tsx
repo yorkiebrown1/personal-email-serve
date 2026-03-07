@@ -1,11 +1,11 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { HardDrives, Info } from '@phosphor-icons/react'
-import { EmailSettings } from '@/lib/types'
-import { ConnectionTester } from '@/components/ConnectionTester'
-import { SyncManager } from '@/components/SyncManager'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { HardDrives, Info } from '@phosphor-icons/react';
+import { EmailSettings } from '@/lib/types';
+import { ConnectionTester } from '@/components/ConnectionTester';
+import { SyncManager } from '@/components/SyncManager';
 
 interface MailServerDialogProps {
   open: boolean
@@ -63,5 +63,5 @@ export function MailServerDialog({ open, onClose, settings }: MailServerDialogPr
         </Tabs>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

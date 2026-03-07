@@ -92,7 +92,7 @@ export interface FilterCondition {
 }
 
 export interface FilterAction {
-  type: 'archive' | 'delete' | 'markRead' | 'addLabel';
+  type: 'markAsRead' | 'star' | 'archive' | 'delete' | 'addLabel' | 'markAsImportant' | 'moveToFolder' | 'forward';
   value?: string;
 }
 
@@ -295,7 +295,7 @@ class ApiClient {
         await this.refreshAccessToken();
         // Retry the request with new token
         return this.request<T>(endpoint, options, false);
-      } catch (error) {
+      } catch (_error: unknown) {
         // Refresh failed, clear tokens and throw
         this.clearTokens();
         throw new Error('Authentication failed. Please log in again.');
@@ -348,7 +348,7 @@ class ApiClient {
       try {
         await this.refreshAccessToken();
         return this.uploadRequest<T>(endpoint, formData, false);
-      } catch (error) {
+      } catch (_error: unknown) {
         this.clearTokens();
         throw new Error('Authentication failed. Please log in again.');
       }
@@ -445,12 +445,12 @@ class ApiClient {
     if (params?.starred) query.append('starred', 'true');
     if (params?.labelId) query.append('labelId', params.labelId.toString());
 
-    const response = await this.request<any>(`/emails?${query}`);
+    const response = await this.request<Record<string, unknown>>(`/emails?${query}`);
     return {
-      data: response.emails,
-      total: response.total,
-      page: response.page,
-      limit: response.limit,
+      data: (response['emails'] as Email[]) || [],
+      total: (response['total'] as number) || 0,
+      page: (response['page'] as number) || 0,
+      limit: (response['limit'] as number) || 0,
     };
   }
 
@@ -518,11 +518,11 @@ class ApiClient {
     if (params?.page) query.append('page', params.page.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
-    const response = await this.request<any>(`/emails/threads?${query}`);
+    const response = await this.request<Record<string, unknown>>(`/emails/threads?${query}`);
     return {
-      data: response.threads,
-      total: response.total,
-      page: response.page,
+      data: (response['threads'] as Thread[]) || [],
+      total: (response['total'] as number) || 0,
+      page: (response['page'] as number) || 0,
     };
   }
 

@@ -1,18 +1,18 @@
-import { useState, useEffect, useRef } from 'react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
-import { Calendar } from '@/components/ui/calendar'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { PaperPlaneRight, X, Paperclip, Globe, Clock, CalendarBlank, File } from '@phosphor-icons/react'
-import { toast } from 'sonner'
-import { UndoSendToast } from '@/components/UndoSendToast'
-import { EmailSettings, ScheduledEmail } from '@/lib/types'
-import { format } from 'date-fns'
+import { useState, useEffect, useRef } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PaperPlaneRight, X, Paperclip, Globe, Clock, CalendarBlank, File } from '@phosphor-icons/react';
+import { toast } from 'sonner';
+import { UndoSendToast } from '@/components/UndoSendToast';
+import { EmailSettings, ScheduledEmail } from '@/lib/types';
+import { format } from 'date-fns';
 
 interface Attachment {
   id: string
@@ -60,56 +60,56 @@ export function ComposeDialog({
   settings,
   editingScheduled 
 }: ComposeDialogProps) {
-  const [to, setTo] = useState('')
-  const [cc, setCc] = useState('')
-  const [bcc, setBcc] = useState('')
-  const [subject, setSubject] = useState('')
-  const [body, setBody] = useState('')
-  const [showCc, setShowCc] = useState(false)
-  const [showBcc, setShowBcc] = useState(false)
-  const [showSchedule, setShowSchedule] = useState(false)
-  const [scheduledDate, setScheduledDate] = useState<Date | undefined>()
-  const [scheduledTime, setScheduledTime] = useState('09:00')
-  const [timezone, setTimezone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone)
-  const [attachments, setAttachments] = useState<Attachment[]>([])
-  const fileInputRef = useRef<HTMLInputElement>(null)
-  const undoToastIdRef = useRef<string | number | undefined>(undefined)
+  const [to, setTo] = useState('');
+  const [cc, setCc] = useState('');
+  const [bcc, setBcc] = useState('');
+  const [subject, setSubject] = useState('');
+  const [body, setBody] = useState('');
+  const [showCc, setShowCc] = useState(false);
+  const [showBcc, setShowBcc] = useState(false);
+  const [showSchedule, setShowSchedule] = useState(false);
+  const [scheduledDate, setScheduledDate] = useState<Date | undefined>();
+  const [scheduledTime, setScheduledTime] = useState('09:00');
+  const [timezone, setTimezone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const undoToastIdRef = useRef<string | number | undefined>(undefined);
 
   useEffect(() => {
     if (replyTo) {
-      setTo(replyTo.to)
-      setSubject(replyTo.subject.startsWith('Re:') ? replyTo.subject : `Re: ${replyTo.subject}`)
+      setTo(replyTo.to);
+      setSubject(replyTo.subject.startsWith('Re:') ? replyTo.subject : `Re: ${replyTo.subject}`);
     }
-  }, [replyTo])
+  }, [replyTo]);
 
   useEffect(() => {
     if (editingScheduled) {
-      setTo(editingScheduled.to.join(', '))
-      setCc(editingScheduled.cc?.join(', ') || '')
-      setBcc(editingScheduled.bcc?.join(', ') || '')
-      setSubject(editingScheduled.subject)
-      setBody(editingScheduled.body)
-      setShowSchedule(true)
-      const date = new Date(editingScheduled.scheduledFor)
-      setScheduledDate(date)
-      setScheduledTime(format(date, 'HH:mm'))
-      setTimezone(editingScheduled.timezone)
+      setTo(editingScheduled.to.join(', '));
+      setCc(editingScheduled.cc?.join(', ') || '');
+      setBcc(editingScheduled.bcc?.join(', ') || '');
+      setSubject(editingScheduled.subject);
+      setBody(editingScheduled.body);
+      setShowSchedule(true);
+      const date = new Date(editingScheduled.scheduledFor);
+      setScheduledDate(date);
+      setScheduledTime(format(date, 'HH:mm'));
+      setTimezone(editingScheduled.timezone);
     }
-  }, [editingScheduled])
+  }, [editingScheduled]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (!files || files.length === 0) return
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
-    const maxSize = 25 * 1024 * 1024
+    const maxSize = 25 * 1024 * 1024;
 
     Array.from(files).forEach((file) => {
       if (file.size > maxSize) {
-        toast.error(`${file.name} is too large. Maximum size is 25MB.`)
-        return
+        toast.error(`${file.name} is too large. Maximum size is 25MB.`);
+        return;
       }
 
-      const reader = new FileReader()
+      const reader = new FileReader();
       reader.onload = (event) => {
         const newAttachment: Attachment = {
           id: `attachment-${Date.now()}-${Math.random()}`,
@@ -117,39 +117,39 @@ export function ComposeDialog({
           size: file.size,
           type: file.type,
           data: event.target?.result as string
-        }
-        setAttachments((prev) => [...prev, newAttachment])
-      }
+        };
+        setAttachments((prev) => [...prev, newAttachment]);
+      };
       reader.onerror = () => {
-        toast.error(`Failed to read ${file.name}`)
-      }
-      reader.readAsDataURL(file)
-    })
+        toast.error(`Failed to read ${file.name}`);
+      };
+      reader.readAsDataURL(file);
+    });
 
     if (fileInputRef.current) {
-      fileInputRef.current.value = ''
+      fileInputRef.current.value = '';
     }
-  }
+  };
 
   const handleRemoveAttachment = (id: string) => {
-    setAttachments((prev) => prev.filter((a) => a.id !== id))
-  }
+    setAttachments((prev) => prev.filter((a) => a.id !== id));
+  };
 
   const formatFileSize = (bytes: number): string => {
-    if (bytes < 1024) return bytes + ' B'
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
-    return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
-  }
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  };
 
   const handleSend = () => {
     if (!to.trim()) {
-      toast.error('Please add at least one recipient')
-      return
+      toast.error('Please add at least one recipient');
+      return;
     }
 
     if (!subject.trim()) {
-      toast.error('Please add a subject')
-      return
+      toast.error('Please add a subject');
+      return;
     }
 
     const emailData = {
@@ -158,37 +158,37 @@ export function ComposeDialog({
       bcc: bcc.split(',').map((e) => e.trim()).filter(Boolean),
       subject: subject.trim(),
       body: body.trim()
-    }
+    };
 
-    setTo('')
-    setCc('')
-    setBcc('')
-    setSubject('')
-    setBody('')
-    setAttachments([])
-    setShowCc(false)
-    setShowBcc(false)
-    setShowSchedule(false)
-    setScheduledDate(undefined)
-    onClose()
+    setTo('');
+    setCc('');
+    setBcc('');
+    setSubject('');
+    setBody('');
+    setAttachments([]);
+    setShowCc(false);
+    setShowBcc(false);
+    setShowSchedule(false);
+    setScheduledDate(undefined);
+    onClose();
 
-    let cancelled = false
+    let cancelled = false;
 
     undoToastIdRef.current = toast.custom(
       (toastId) => (
         <UndoSendToast
           duration={undoSendDelay}
           onUndo={() => {
-            cancelled = true
-            toast.dismiss(toastId)
-            toast.info('Email cancelled')
+            cancelled = true;
+            toast.dismiss(toastId);
+            toast.info('Email cancelled');
           }}
           onComplete={() => {
             if (!cancelled) {
-              onSend(emailData)
-              toast.success('Email sent successfully')
+              onSend(emailData);
+              toast.success('Email sent successfully');
             }
-            toast.dismiss(toastId)
+            toast.dismiss(toastId);
           }}
         />
       ),
@@ -196,32 +196,32 @@ export function ComposeDialog({
         duration: undoSendDelay * 1000,
         position: 'bottom-center'
       }
-    )
-  }
+    );
+  };
 
   const handleSchedule = () => {
     if (!to.trim()) {
-      toast.error('Please add at least one recipient')
-      return
+      toast.error('Please add at least one recipient');
+      return;
     }
 
     if (!subject.trim()) {
-      toast.error('Please add a subject')
-      return
+      toast.error('Please add a subject');
+      return;
     }
 
     if (!scheduledDate || !scheduledTime) {
-      toast.error('Please select a date and time')
-      return
+      toast.error('Please select a date and time');
+      return;
     }
 
-    const [hours, minutes] = scheduledTime.split(':').map(Number)
-    const scheduledDateTime = new Date(scheduledDate)
-    scheduledDateTime.setHours(hours, minutes, 0, 0)
+    const [hours, minutes] = scheduledTime.split(':').map(Number);
+    const scheduledDateTime = new Date(scheduledDate);
+    scheduledDateTime.setHours(hours, minutes, 0, 0);
 
     if (scheduledDateTime.getTime() <= Date.now()) {
-      toast.error('Scheduled time must be in the future')
-      return
+      toast.error('Scheduled time must be in the future');
+      return;
     }
 
     const emailData = {
@@ -232,35 +232,35 @@ export function ComposeDialog({
       body: body.trim(),
       scheduledFor: scheduledDateTime.getTime(),
       timezone
-    }
+    };
 
     if (onSchedule) {
-      onSchedule(emailData)
-      toast.success(`Email scheduled for ${format(scheduledDateTime, 'PPp')}`)
+      onSchedule(emailData);
+      toast.success(`Email scheduled for ${format(scheduledDateTime, 'PPp')}`);
     }
 
-    setTo('')
-    setCc('')
-    setBcc('')
-    setSubject('')
-    setBody('')
-    setAttachments([])
-    setShowCc(false)
-    setShowBcc(false)
-    setShowSchedule(false)
-    setScheduledDate(undefined)
-    onClose()
-  }
+    setTo('');
+    setCc('');
+    setBcc('');
+    setSubject('');
+    setBody('');
+    setAttachments([]);
+    setShowCc(false);
+    setShowBcc(false);
+    setShowSchedule(false);
+    setScheduledDate(undefined);
+    onClose();
+  };
 
   const handleClose = () => {
     if (to || subject || body) {
       if (confirm('Discard draft?')) {
-        onClose()
+        onClose();
       }
     } else {
-      onClose()
+      onClose();
     }
-  }
+  };
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -327,8 +327,8 @@ export function ComposeDialog({
                   size="icon"
                   className="h-8 w-8"
                   onClick={() => {
-                    setShowCc(false)
-                    setCc('')
+                    setShowCc(false);
+                    setCc('');
                   }}
                 >
                   <X size={16} />
@@ -353,8 +353,8 @@ export function ComposeDialog({
                   size="icon"
                   className="h-8 w-8"
                   onClick={() => {
-                    setShowBcc(false)
-                    setBcc('')
+                    setShowBcc(false);
+                    setBcc('');
                   }}
                 >
                   <X size={16} />
@@ -492,7 +492,7 @@ export function ComposeDialog({
                 <Paperclip size={18} />
               </Button>
               <Button
-                variant={showSchedule ? "default" : "outline"}
+                variant={showSchedule ? 'default' : 'outline'}
                 size="icon"
                 onClick={() => setShowSchedule(!showSchedule)}
               >
@@ -519,5 +519,5 @@ export function ComposeDialog({
         </div>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

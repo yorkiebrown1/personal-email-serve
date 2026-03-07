@@ -1,9 +1,9 @@
-import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { 
   DownloadSimple, 
   UploadSimple, 
@@ -11,9 +11,9 @@ import {
   FileArrowUp,
   CheckCircle,
   Warning
-} from '@phosphor-icons/react'
-import { Email, Label as EmailLabel } from '@/lib/types'
-import { toast } from 'sonner'
+} from '@phosphor-icons/react';
+import { Email, Label as EmailLabel } from '@/lib/types';
+import { toast } from 'sonner';
 
 interface ImportExportManagerProps {
   emails: Email[]
@@ -26,7 +26,7 @@ export function ImportExportManager({
   labels,
   onImportEmails 
 }: ImportExportManagerProps) {
-  const [importing, setImporting] = useState(false)
+  const [importing, setImporting] = useState(false);
 
   const handleExport = () => {
     const exportData = {
@@ -39,63 +39,63 @@ export function ImportExportManager({
         unreadEmails: emails.filter(e => !e.read).length,
         starredEmails: emails.filter(e => e.starred).length
       }
-    }
+    };
 
     const blob = new Blob([JSON.stringify(exportData, null, 2)], { 
       type: 'application/json' 
-    })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `mailforge-backup-${new Date().toISOString().split('T')[0]}.json`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mailforge-backup-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 
     toast.success('Export successful', {
       description: `Exported ${emails.length} emails and ${labels.length} labels`
-    })
-  }
+    });
+  };
 
   const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-    setImporting(true)
+    setImporting(true);
 
-    const reader = new FileReader()
+    const reader = new FileReader();
     reader.onload = (e) => {
       try {
-        const content = e.target?.result as string
-        const importData = JSON.parse(content)
+        const content = e.target?.result as string;
+        const importData = JSON.parse(content);
 
         if (!importData.emails || !Array.isArray(importData.emails)) {
-          throw new Error('Invalid backup file format')
+          throw new Error('Invalid backup file format');
         }
 
-        onImportEmails(importData.emails)
+        onImportEmails(importData.emails);
         
         toast.success('Import successful', {
           description: `Imported ${importData.emails.length} emails`
-        })
+        });
       } catch (error) {
         toast.error('Import failed', {
           description: error instanceof Error ? error.message : 'Invalid file format'
-        })
+        });
       } finally {
-        setImporting(false)
-        event.target.value = ''
+        setImporting(false);
+        event.target.value = '';
       }
-    }
+    };
 
     reader.onerror = () => {
-      toast.error('Failed to read file')
-      setImporting(false)
-    }
+      toast.error('Failed to read file');
+      setImporting(false);
+    };
 
-    reader.readAsText(file)
-  }
+    reader.readAsText(file);
+  };
 
   return (
     <div className="space-y-4">
@@ -218,5 +218,5 @@ export function ImportExportManager({
         </AlertDescription>
       </Alert>
     </div>
-  )
+  );
 }

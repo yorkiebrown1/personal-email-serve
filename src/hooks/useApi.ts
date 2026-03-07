@@ -1,5 +1,5 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { apiClient } from '@/api/client'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiClient } from '@/api/client';
 import type {
   Email as ApiEmail,
   Label as ApiLabel,
@@ -7,7 +7,7 @@ import type {
   Settings as ApiSettings,
   FilterCondition,
   FilterAction,
-} from '@/api/client'
+} from '@/api/client';
 
 // ============================================================================
 // Query Keys
@@ -21,7 +21,7 @@ export const queryKeys = {
   labels: () => ['labels'] as const,
   filters: () => ['filters'] as const,
   settings: () => ['settings'] as const,
-}
+};
 
 // ============================================================================
 // Email Hooks
@@ -39,7 +39,7 @@ export function useEmails(params?: {
     queryKey: queryKeys.emails(params),
     queryFn: () => apiClient.getEmails(params),
     enabled: apiClient.isAuthenticated(),
-  })
+  });
 }
 
 export function useEmail(id: number | undefined) {
@@ -47,39 +47,39 @@ export function useEmail(id: number | undefined) {
     queryKey: queryKeys.email(id!),
     queryFn: () => apiClient.getEmail(id!),
     enabled: !!id && apiClient.isAuthenticated(),
-  })
+  });
 }
 
 export function useUpdateEmail() {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, updates }: { id: number; updates: { read?: boolean; starred?: boolean; important?: boolean; folder?: string } }) =>
       apiClient.updateEmail(id, updates),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['emails'] })
+      queryClient.invalidateQueries({ queryKey: ['emails'] });
     },
-  })
+  });
 }
 
 export function useDeleteEmail() {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => apiClient.deleteEmail(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['emails'] })
+      queryClient.invalidateQueries({ queryKey: ['emails'] });
     },
-  })
+  });
 }
 
 export function useBulkUpdateEmails() {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ emailIds, action, value }: { emailIds: number[]; action: 'archive' | 'delete' | 'markRead' | 'markUnread' | 'addLabel'; value?: string }) =>
       apiClient.bulkUpdateEmails(emailIds, action, value),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['emails'] })
+      queryClient.invalidateQueries({ queryKey: ['emails'] });
     },
-  })
+  });
 }
 
 // ============================================================================
@@ -91,7 +91,7 @@ export function useThreads(params?: { folder?: string; page?: number; limit?: nu
     queryKey: queryKeys.threads(params),
     queryFn: () => apiClient.getThreads(params),
     enabled: apiClient.isAuthenticated(),
-  })
+  });
 }
 
 export function useThread(threadId: string | undefined) {
@@ -99,7 +99,7 @@ export function useThread(threadId: string | undefined) {
     queryKey: queryKeys.thread(threadId!),
     queryFn: () => apiClient.getThread(threadId!),
     enabled: !!threadId && apiClient.isAuthenticated(),
-  })
+  });
 }
 
 // ============================================================================
@@ -111,40 +111,40 @@ export function useLabels() {
     queryKey: queryKeys.labels(),
     queryFn: () => apiClient.getLabels(),
     enabled: apiClient.isAuthenticated(),
-  })
+  });
 }
 
 export function useCreateLabel() {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: { name: string; color: string; isSmart?: boolean; description?: string }) =>
       apiClient.createLabel(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.labels() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.labels() });
     },
-  })
+  });
 }
 
 export function useUpdateLabel() {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: Partial<ApiLabel> }) =>
       apiClient.updateLabel(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.labels() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.labels() });
     },
-  })
+  });
 }
 
 export function useDeleteLabel() {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => apiClient.deleteLabel(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.labels() })
-      queryClient.invalidateQueries({ queryKey: ['emails'] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.labels() });
+      queryClient.invalidateQueries({ queryKey: ['emails'] });
     },
-  })
+  });
 }
 
 // ============================================================================
@@ -156,50 +156,50 @@ export function useFilters() {
     queryKey: queryKeys.filters(),
     queryFn: () => apiClient.getFilters(),
     enabled: apiClient.isAuthenticated(),
-  })
+  });
 }
 
 export function useCreateFilter() {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: { name: string; enabled?: boolean; matchAll?: boolean; conditions: FilterCondition[]; actions: FilterAction[] }) =>
       apiClient.createFilter(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.filters() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.filters() });
     },
-  })
+  });
 }
 
 export function useUpdateFilter() {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: Partial<ApiFilter> }) =>
       apiClient.updateFilter(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.filters() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.filters() });
     },
-  })
+  });
 }
 
 export function useDeleteFilter() {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => apiClient.deleteFilter(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.filters() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.filters() });
     },
-  })
+  });
 }
 
 export function useToggleFilter() {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, enabled }: { id: number; enabled: boolean }) =>
       apiClient.toggleFilter(id, enabled),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.filters() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.filters() });
     },
-  })
+  });
 }
 
 // ============================================================================
@@ -211,17 +211,17 @@ export function useSettings() {
     queryKey: queryKeys.settings(),
     queryFn: () => apiClient.getSettings(),
     enabled: apiClient.isAuthenticated(),
-  })
+  });
 }
 
 export function useUpdateSettings() {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: Partial<ApiSettings>) => apiClient.updateSettings(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.settings() })
+      queryClient.invalidateQueries({ queryKey: queryKeys.settings() });
     },
-  })
+  });
 }
 
 // ============================================================================
@@ -232,20 +232,20 @@ export function useUploadAttachments() {
   return useMutation({
     mutationFn: ({ files, emailId }: { files: File[]; emailId?: string }) =>
       apiClient.uploadAttachments(files, emailId),
-  })
+  });
 }
 
 export function useDeleteAttachment() {
   return useMutation({
     mutationFn: (id: number) => apiClient.deleteAttachment(id),
-  })
+  });
 }
 
 // ============================================================================
 // Type Adapters: API types → local types
 // ============================================================================
 
-import type { Email, Label, EmailFilter, EmailSettings } from '@/lib/types'
+import type { Email, Label, EmailFilter, EmailSettings } from '@/lib/types';
 
 /**
  * Convert an API Email to the local Email type used by components
@@ -278,7 +278,7 @@ export function adaptApiEmail(apiEmail: ApiEmail): Email {
     })),
     aiCategory: apiEmail.aiCategory,
     aiConfidence: apiEmail.aiConfidence,
-  }
+  };
 }
 
 /**
@@ -291,7 +291,7 @@ export function adaptApiLabel(apiLabel: ApiLabel): Label {
     color: apiLabel.color,
     isSmart: apiLabel.isSmart,
     description: apiLabel.description,
-  }
+  };
 }
 
 /**
@@ -304,19 +304,24 @@ export function adaptApiFilter(apiFilter: ApiFilter): EmailFilter {
     enabled: apiFilter.enabled,
     conditions: apiFilter.conditions.map((c, idx) => ({
       id: `condition-${apiFilter.id}-${idx}`,
-      type: c.type as any,
-      matchType: c.matchType as any,
+      type: c.type as FilterCondition['type'],
+      matchType: c.matchType as FilterCondition['matchType'],
       value: c.value,
     })),
     matchAll: apiFilter.matchAll,
-    actions: apiFilter.actions.map((a) => ({
-      type: a.type as any,
-      value: a.value,
-    })),
+    actions: apiFilter.actions.map((a): FilterAction => {
+      // Map legacy "markRead" to "markAsRead"
+      const apiActionType = a.type as string;
+      const actionType: FilterAction['type'] = apiActionType === 'markRead' ? 'markAsRead' : (apiActionType as FilterAction['type']);
+      return {
+        type: actionType,
+        value: a.value,
+      };
+    }),
     priority: 0,
     createdAt: new Date(apiFilter.createdAt).getTime(),
     lastModified: new Date(apiFilter.updatedAt).getTime(),
-  }
+  };
 }
 
 /**
@@ -338,5 +343,5 @@ export function adaptApiSettings(apiSettings: ApiSettings): EmailSettings {
       startDate: apiSettings.vacationResponder?.startDate,
       endDate: apiSettings.vacationResponder?.endDate,
     },
-  }
+  };
 }

@@ -1,18 +1,17 @@
-import { useState } from 'react'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Badge } from '@/components/ui/badge'
-import { Clock, Trash, PencilSimple, PaperPlaneTilt, X } from '@phosphor-icons/react'
-import { ScheduledEmail } from '@/lib/types'
-import { format } from 'date-fns'
-import { toast } from 'sonner'
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
+import { Clock, PencilSimple, PaperPlaneTilt, X } from '@phosphor-icons/react';
+import { ScheduledEmail } from '@/lib/types';
+import { format } from 'date-fns';
+import { toast } from 'sonner';
 
 interface ScheduledEmailsManagerProps {
   open: boolean
@@ -31,36 +30,36 @@ export function ScheduledEmailsManager({
   onCancelScheduled,
   onSendNow,
 }: ScheduledEmailsManagerProps) {
-  const pendingEmails = scheduledEmails.filter(e => e.status === 'pending')
-  const sentEmails = scheduledEmails.filter(e => e.status === 'sent')
-  const failedEmails = scheduledEmails.filter(e => e.status === 'failed')
+  const pendingEmails = scheduledEmails.filter(e => e.status === 'pending');
+  const sentEmails = scheduledEmails.filter(e => e.status === 'sent');
+  const failedEmails = scheduledEmails.filter(e => e.status === 'failed');
 
   const handleCancel = (id: string, subject: string) => {
     if (confirm(`Cancel scheduled email: "${subject}"?`)) {
-      onCancelScheduled(id)
-      toast.success('Scheduled email cancelled')
+      onCancelScheduled(id);
+      toast.success('Scheduled email cancelled');
     }
-  }
+  };
 
   const handleSendNow = (id: string, subject: string) => {
     if (confirm(`Send "${subject}" immediately?`)) {
-      onSendNow(id)
-      toast.success('Email sent')
+      onSendNow(id);
+      toast.success('Email sent');
     }
-  }
+  };
 
   const getStatusBadge = (status: ScheduledEmail['status']) => {
     switch (status) {
       case 'pending':
-        return <Badge variant="secondary">Pending</Badge>
+        return <Badge variant="secondary">Pending</Badge>;
       case 'sent':
-        return <Badge variant="default" className="bg-green-600">Sent</Badge>
+        return <Badge variant="default" className="bg-green-600">Sent</Badge>;
       case 'cancelled':
-        return <Badge variant="outline">Cancelled</Badge>
+        return <Badge variant="outline">Cancelled</Badge>;
       case 'failed':
-        return <Badge variant="destructive">Failed</Badge>
+        return <Badge variant="destructive">Failed</Badge>;
     }
-  }
+  };
 
   const EmailCard = ({ email }: { email: ScheduledEmail }) => (
     <div className="p-4 border rounded-lg space-y-2 hover:bg-muted/50 transition-colors">
@@ -112,7 +111,7 @@ export function ScheduledEmailsManager({
         </div>
       )}
     </div>
-  )
+  );
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -184,5 +183,5 @@ export function ScheduledEmailsManager({
         </ScrollArea>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

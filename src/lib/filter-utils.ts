@@ -1,113 +1,112 @@
-import { Email, EmailFilter, FilterCondition, FilterAction } from './types'
+import { Email, EmailFilter, FilterCondition, FilterAction } from './types';
 
 export function checkCondition(email: Email, condition: FilterCondition): boolean {
-  const { type, matchType, value } = condition
-  const lowerValue = value.toLowerCase()
+  const { type, matchType, value } = condition;
+  const lowerValue = value.toLowerCase();
   
-  let fieldValue: string
+  let fieldValue: string;
   
   switch (type) {
     case 'from':
-      fieldValue = `${email.from?.name || ''} ${email.from?.email || ''}`.toLowerCase()
-      break
+      fieldValue = `${email.from?.name || ''} ${email.from?.email || ''}`.toLowerCase();
+      break;
     case 'to':
-      fieldValue = (email.to || []).join(' ').toLowerCase()
-      break
+      fieldValue = (email.to || []).join(' ').toLowerCase();
+      break;
     case 'subject':
-      fieldValue = (email.subject || '').toLowerCase()
-      break
+      fieldValue = (email.subject || '').toLowerCase();
+      break;
     case 'body':
-      fieldValue = (email.body || '').toLowerCase()
-      break
+      fieldValue = (email.body || '').toLowerCase();
+      break;
     case 'hasAttachment':
-      return email.hasAttachments
+      return email.hasAttachments;
     default:
-      return false
+      return false;
   }
   
   switch (matchType) {
     case 'contains':
-      return fieldValue.includes(lowerValue)
+      return fieldValue.includes(lowerValue);
     case 'equals':
-      return fieldValue === lowerValue
+      return fieldValue === lowerValue;
     case 'startsWith':
-      return fieldValue.startsWith(lowerValue)
+      return fieldValue.startsWith(lowerValue);
     case 'endsWith':
-      return fieldValue.endsWith(lowerValue)
+      return fieldValue.endsWith(lowerValue);
     case 'notContains':
-      return !fieldValue.includes(lowerValue)
+      return !fieldValue.includes(lowerValue);
     default:
-      return false
+      return false;
   }
 }
 
 export function emailMatchesFilter(email: Email, filter: EmailFilter): boolean {
-  if (!filter.enabled) return false
-  if (filter.conditions.length === 0) return false
+  if (!filter.enabled) return false;
+  if (filter.conditions.length === 0) return false;
   
   if (filter.matchAll) {
-    return filter.conditions.every(condition => checkCondition(email, condition))
+    return filter.conditions.every(condition => checkCondition(email, condition));
   } else {
-    return filter.conditions.some(condition => checkCondition(email, condition))
+    return filter.conditions.some(condition => checkCondition(email, condition));
   }
 }
 
 export function applyFilterActions(email: Email, actions: FilterAction[]): Email {
-  let modifiedEmail = { ...email }
+  const modifiedEmail = { ...email };
   
   for (const action of actions) {
     switch (action.type) {
       case 'markAsRead':
-        modifiedEmail.read = true
-        break
+        modifiedEmail.read = true;
+        break;
       case 'star':
-        modifiedEmail.starred = true
-        break
+        modifiedEmail.starred = true;
+        break;
       case 'markAsImportant':
-        modifiedEmail.important = true
-        break
+        modifiedEmail.important = true;
+        break;
       case 'archive':
-        modifiedEmail.folder = 'archive'
-        break
+        modifiedEmail.folder = 'archive';
+        break;
       case 'delete':
-        modifiedEmail.folder = 'trash'
-        break
+        modifiedEmail.folder = 'trash';
+        break;
       case 'addLabel':
         if (action.value && !modifiedEmail.labels?.includes(action.value)) {
-          modifiedEmail.labels = [...(modifiedEmail.labels || []), action.value]
+          modifiedEmail.labels = [...(modifiedEmail.labels || []), action.value];
         }
-        break
+        break;
       case 'moveToFolder':
         if (action.value === 'inbox' || action.value === 'archive' || action.value === 'trash') {
-          modifiedEmail.folder = action.value
+          modifiedEmail.folder = action.value;
         }
-        break
+        break;
       case 'forward':
         // Forward action would need to be handled by email sending logic
         // For now, we just mark that this email should be forwarded
-        console.log(`Email would be forwarded to: ${action.value}`)
-        break
+        break;
     }
   }
   
-  return modifiedEmail
+  return modifiedEmail;
 }
 
 export function processEmailWithFilters(email: Email, filters: EmailFilter[]): Email {
-  let processedEmail = { ...email }
+  let processedEmail = { ...email };
   
   // Sort filters by priority (higher priority first)
-  const sortedFilters = [...filters].sort((a, b) => (b.priority || 0) - (a.priority || 0))
+  const sortedFilters = [...filters].sort((a, b) => (b.priority || 0) - (a.priority || 0));
   
   for (const filter of sortedFilters) {
     if (emailMatchesFilter(email, filter)) {
-      processedEmail = applyFilterActions(processedEmail, filter.actions)
+      processedEmail = applyFilterActions(processedEmail, filter.actions);
     }
   }
   
-  return processedEmail
+  return processedEmail;
 }
 
 export function applyFiltersToEmails(emails: Email[], filters: EmailFilter[]): Email[] {
-  return emails.map(email => processEmailWithFilters(email, filters))
+  return emails.map(email => processEmailWithFilters(email, filters));
 }

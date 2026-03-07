@@ -1,18 +1,18 @@
-import { useState, useEffect } from 'react'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
-import { Badge } from '@/components/ui/badge'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Separator } from '@/components/ui/separator'
-import { Progress } from '@/components/ui/progress'
-import { Sparkle, Plus, Trash, MagicWand } from '@phosphor-icons/react'
-import { SmartLabelConfig, Email } from '@/lib/types'
-import { toast } from 'sonner'
-import { categorizeBulkEmails, applyAICategorization } from '@/lib/ai-categorization'
-import { Label as LabelType } from '@/lib/types'
+import { useState } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import { Progress } from '@/components/ui/progress';
+import { Sparkle, Plus, Trash, MagicWand } from '@phosphor-icons/react';
+import { SmartLabelConfig, Email } from '@/lib/types';
+import { toast } from 'sonner';
+import { categorizeBulkEmails, applyAICategorization } from '@/lib/ai-categorization';
+import { Label as LabelType } from '@/lib/types';
 
 interface SmartLabelManagerProps {
   open: boolean
@@ -37,72 +37,72 @@ export function SmartLabelManager({
   labels,
   onUpdateEmails
 }: SmartLabelManagerProps) {
-  const [isProcessing, setIsProcessing] = useState(false)
-  const [progress, setProgress] = useState(0)
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [newLabel, setNewLabel] = useState({
     name: '',
     description: '',
     color: 'oklch(0.65 0.15 280)',
     keywords: ''
-  })
-  const [showAddForm, setShowAddForm] = useState(false)
+  });
+  const [showAddForm, setShowAddForm] = useState(false);
 
   const handleCategorizeAll = async () => {
-    const inboxEmails = emails.filter(e => e.folder === 'inbox' && !e.aiCategory)
+    const inboxEmails = emails.filter(e => e.folder === 'inbox' && !e.aiCategory);
     
     if (inboxEmails.length === 0) {
-      toast.info('No uncategorized emails found')
-      return
+      toast.info('No uncategorized emails found');
+      return;
     }
 
-    setIsProcessing(true)
-    setProgress(0)
+    setIsProcessing(true);
+    setProgress(0);
 
     try {
-      toast.info(`Analyzing ${inboxEmails.length} emails...`)
+      toast.info(`Analyzing ${inboxEmails.length} emails...`);
       
       const categorizations = await categorizeBulkEmails(inboxEmails, (processed, total) => {
-        setProgress((processed / total) * 100)
-      })
+        setProgress((processed / total) * 100);
+      });
 
       onUpdateEmails((currentEmails) => {
         return currentEmails.map(email => {
-          const categorization = categorizations.get(email.id)
+          const categorization = categorizations.get(email.id);
           if (categorization) {
-            return applyAICategorization(email, categorization, smartLabels, labels)
+            return applyAICategorization(email, categorization, smartLabels, labels);
           }
-          return email
-        })
-      })
+          return email;
+        });
+      });
 
-      toast.success(`Successfully categorized ${inboxEmails.length} emails!`)
+      toast.success(`Successfully categorized ${inboxEmails.length} emails!`);
     } catch (error) {
-      console.error('Categorization error:', error)
-      toast.error('Failed to categorize emails')
+      console.error('Categorization error:', error);
+      toast.error('Failed to categorize emails');
     } finally {
-      setIsProcessing(false)
-      setProgress(0)
+      setIsProcessing(false);
+      setProgress(0);
     }
-  }
+  };
 
   const handleToggleSmartLabel = (id: string, enabled: boolean) => {
-    onUpdateSmartLabel(id, { enabled, lastModified: Date.now() })
-  }
+    onUpdateSmartLabel(id, { enabled, lastModified: Date.now() });
+  };
 
   const handleToggleAutoApply = (id: string, autoApply: boolean) => {
-    onUpdateSmartLabel(id, { autoApply, lastModified: Date.now() })
-  }
+    onUpdateSmartLabel(id, { autoApply, lastModified: Date.now() });
+  };
 
   const handleCreateLabel = () => {
     if (!newLabel.name.trim()) {
-      toast.error('Label name is required')
-      return
+      toast.error('Label name is required');
+      return;
     }
 
     const keywords = newLabel.keywords
       .split(',')
       .map(k => k.trim())
-      .filter(k => k.length > 0)
+      .filter(k => k.length > 0);
 
     onCreateSmartLabel({
       name: newLabel.name.trim(),
@@ -111,17 +111,17 @@ export function SmartLabelManager({
       enabled: true,
       autoApply: true,
       keywords: keywords.length > 0 ? keywords : undefined
-    })
+    });
 
     setNewLabel({
       name: '',
       description: '',
       color: 'oklch(0.65 0.15 280)',
       keywords: ''
-    })
-    setShowAddForm(false)
-    toast.success('Smart label created!')
-  }
+    });
+    setShowAddForm(false);
+    toast.success('Smart label created!');
+  };
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -271,8 +271,8 @@ export function SmartLabelManager({
                         variant="ghost"
                         size="sm"
                         onClick={() => {
-                          onDeleteSmartLabel(label.id)
-                          toast.success('Smart label deleted')
+                          onDeleteSmartLabel(label.id);
+                          toast.success('Smart label deleted');
                         }}
                       >
                         <Trash size={16} />
@@ -286,5 +286,5 @@ export function SmartLabelManager({
         </div>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

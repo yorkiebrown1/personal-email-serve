@@ -1,24 +1,22 @@
-import { useState } from 'react'
+import { useState } from 'react';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Calendar } from '@/components/ui/calendar'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Badge } from '@/components/ui/badge'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { MagnifyingGlass, CalendarBlank, X, FloppyDisk, Trash } from '@phosphor-icons/react'
-import { SearchFilters, SavedSearch } from '@/lib/types'
-import { toast } from 'sonner'
-import { format } from 'date-fns'
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { MagnifyingGlass, CalendarBlank, X, FloppyDisk, Trash } from '@phosphor-icons/react';
+import { SearchFilters, SavedSearch } from '@/lib/types';
+import { toast } from 'sonner';
+import { format } from 'date-fns';
 
 interface AdvancedSearchProps {
   open: boolean
@@ -39,17 +37,17 @@ export function AdvancedSearch({
   onDeleteSearch,
   onLoadSearch,
 }: AdvancedSearchProps) {
-  const [query, setQuery] = useState('')
-  const [dateFrom, setDateFrom] = useState<Date | undefined>()
-  const [dateTo, setDateTo] = useState<Date | undefined>()
-  const [hasAttachments, setHasAttachments] = useState<boolean | undefined>()
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
-  const [folder, setFolder] = useState<string | undefined>()
-  const [isRead, setIsRead] = useState<boolean | undefined>()
-  const [isStarred, setIsStarred] = useState<boolean | undefined>()
-  const [showSaveDialog, setShowSaveDialog] = useState(false)
-  const [searchName, setSearchName] = useState('')
+  const [query, setQuery] = useState('');
+  const [dateFrom, setDateFrom] = useState<Date | undefined>();
+  const [dateTo, setDateTo] = useState<Date | undefined>();
+  const [hasAttachments, setHasAttachments] = useState<boolean | undefined>();
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [folder, setFolder] = useState<string | undefined>();
+  const [isRead, setIsRead] = useState<boolean | undefined>();
+  const [isStarred, setIsStarred] = useState<boolean | undefined>();
+  const [showSaveDialog, setShowSaveDialog] = useState(false);
+  const [searchName, setSearchName] = useState('');
 
   const handleSearch = () => {
     const filters: SearchFilters = {
@@ -62,28 +60,28 @@ export function AdvancedSearch({
       folder,
       isRead,
       isStarred,
-    }
-    onSearch(filters)
-    onClose()
-    toast.success('Search applied')
-  }
+    };
+    onSearch(filters);
+    onClose();
+    toast.success('Search applied');
+  };
 
   const handleClear = () => {
-    setQuery('')
-    setDateFrom(undefined)
-    setDateTo(undefined)
-    setHasAttachments(undefined)
-    setFrom('')
-    setTo('')
-    setFolder(undefined)
-    setIsRead(undefined)
-    setIsStarred(undefined)
-  }
+    setQuery('');
+    setDateFrom(undefined);
+    setDateTo(undefined);
+    setHasAttachments(undefined);
+    setFrom('');
+    setTo('');
+    setFolder(undefined);
+    setIsRead(undefined);
+    setIsStarred(undefined);
+  };
 
   const handleSaveSearch = () => {
     if (!searchName.trim()) {
-      toast.error('Please enter a name for this search')
-      return
+      toast.error('Please enter a name for this search');
+      return;
     }
 
     const filters: SearchFilters = {
@@ -96,27 +94,27 @@ export function AdvancedSearch({
       folder,
       isRead,
       isStarred,
-    }
+    };
 
-    onSaveSearch(searchName, filters)
-    setSearchName('')
-    setShowSaveDialog(false)
-    toast.success('Search saved')
-  }
+    onSaveSearch(searchName, filters);
+    setSearchName('');
+    setShowSaveDialog(false);
+    toast.success('Search saved');
+  };
 
   const loadSavedSearch = (search: SavedSearch) => {
-    setQuery(search.filters.query || '')
-    setDateFrom(search.filters.dateFrom ? new Date(search.filters.dateFrom) : undefined)
-    setDateTo(search.filters.dateTo ? new Date(search.filters.dateTo) : undefined)
-    setHasAttachments(search.filters.hasAttachments)
-    setFrom(search.filters.from || '')
-    setTo(search.filters.to || '')
-    setFolder(search.filters.folder)
-    setIsRead(search.filters.isRead)
-    setIsStarred(search.filters.isStarred)
-    onLoadSearch(search)
-    toast.success(`Loaded: ${search.name}`)
-  }
+    setQuery(search.filters.query || '');
+    setDateFrom(search.filters.dateFrom ? new Date(search.filters.dateFrom) : undefined);
+    setDateTo(search.filters.dateTo ? new Date(search.filters.dateTo) : undefined);
+    setHasAttachments(search.filters.hasAttachments);
+    setFrom(search.filters.from || '');
+    setTo(search.filters.to || '');
+    setFolder(search.filters.folder);
+    setIsRead(search.filters.isRead);
+    setIsStarred(search.filters.isStarred);
+    onLoadSearch(search);
+    toast.success(`Loaded: ${search.name}`);
+  };
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -367,5 +365,5 @@ export function AdvancedSearch({
         </div>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

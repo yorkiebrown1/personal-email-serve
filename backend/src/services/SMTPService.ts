@@ -12,7 +12,7 @@ interface SendEmailOptions {
   subject: string;
   html: string;
   text?: string;
-  attachments?: any[];
+  attachments?: Record<string, unknown>[];
   inReplyTo?: string;
   references?: string;
 }

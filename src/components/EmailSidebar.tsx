@@ -1,7 +1,7 @@
-import { Button } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Separator } from '@/components/ui/separator'
-import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
 import {
   Tray,
   Star,
@@ -16,9 +16,9 @@ import {
   Sparkle,
   HardDrives,
   SignOut
-} from '@phosphor-icons/react'
-import { Label } from '@/lib/types'
-import { cn } from '@/lib/utils'
+} from '@phosphor-icons/react';
+import { Label } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 interface EmailSidebarProps {
   currentFolder: string
@@ -58,7 +58,7 @@ export function EmailSidebar({
     { id: 'drafts', label: 'Drafts', icon: File, count: unreadCounts.drafts || 0 },
     { id: 'archive', label: 'Archive', icon: Archive, count: 0 },
     { id: 'trash', label: 'Trash', icon: Trash, count: 0 }
-  ]
+  ];
 
   return (
     <div className="flex h-full w-64 flex-col border-r bg-card">
@@ -85,8 +85,8 @@ export function EmailSidebar({
       <ScrollArea className="flex-1 px-2">
         <div className="space-y-1">
           {mainFolders.map((folder) => {
-            const Icon = folder.icon
-            const isActive = currentFolder === folder.id && !currentLabelId
+            const Icon = folder.icon;
+            const isActive = currentFolder === folder.id && !currentLabelId;
             
             return (
               <Button
@@ -106,7 +106,7 @@ export function EmailSidebar({
                   </Badge>
                 )}
               </Button>
-            )
+            );
           })}
         </div>
 
@@ -133,7 +133,7 @@ export function EmailSidebar({
             </div>
           ) : (
             labels.map((label) => {
-              const isActive = currentFolder === 'label' && currentLabelId === label.id
+              const isActive = currentFolder === 'label' && currentLabelId === label.id;
               
               return (
                 <Button
@@ -161,7 +161,7 @@ export function EmailSidebar({
                     </Badge>
                   )}
                 </Button>
-              )
+              );
             })
           )}
         </div>
@@ -223,5 +223,5 @@ export function EmailSidebar({
         )}
       </div>
     </div>
-  )
+  );
 }

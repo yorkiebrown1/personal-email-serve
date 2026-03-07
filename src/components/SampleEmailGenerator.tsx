@@ -1,14 +1,14 @@
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
-import { Email } from '@/lib/types'
-import { Sparkle } from '@phosphor-icons/react'
-import { toast } from 'sonner'
+} from '@/components/ui/dialog';
+import { Email } from '@/lib/types';
+import { Sparkle } from '@phosphor-icons/react';
+import { toast } from 'sonner';
 
 interface SampleEmailGeneratorProps {
   open: boolean
@@ -112,12 +112,12 @@ export function SampleEmailGenerator({ open, onClose, onGenerateEmails }: Sample
         folder: 'inbox',
         hasAttachments: false,
       },
-    ]
+    ];
 
-    onGenerateEmails(sampleEmails)
-    toast.success(`Generated ${sampleEmails.length} sample emails`)
-    onClose()
-  }
+    onGenerateEmails(sampleEmails);
+    toast.success(`Generated ${sampleEmails.length} sample emails`);
+    onClose();
+  };
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -159,5 +159,5 @@ export function SampleEmailGenerator({ open, onClose, onGenerateEmails }: Sample
         </div>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

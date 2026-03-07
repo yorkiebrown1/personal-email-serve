@@ -1,35 +1,35 @@
-import { useState, useEffect } from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
-import { Textarea } from '@/components/ui/textarea'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { useState, useEffect } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue
-} from '@/components/ui/select'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Separator } from '@/components/ui/separator'
-import { EmailSettings, Email, Label as EmailLabel } from '@/lib/types'
-import { Globe, Lock, HardDrives, Info, CheckCircle, XCircle, Warning, CircleNotch, User } from '@phosphor-icons/react'
-import { ImportExportManager } from '@/components/ImportExportManager'
-import { SecuritySettings } from '@/components/SecuritySettings'
+} from '@/components/ui/select';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import { EmailSettings, Email, Label as EmailLabel } from '@/lib/types';
+import { Globe, Lock, HardDrives, Info, CheckCircle, XCircle, Warning, CircleNotch, User } from '@phosphor-icons/react';
+import { ImportExportManager } from '@/components/ImportExportManager';
+import { SecuritySettings } from '@/components/SecuritySettings';
 import { 
   validateCustomDomainSettings, 
   detectDomainPreset, 
   getDomainFromEmail,
   testConnection,
   type ValidationError 
-} from '@/lib/domain-validation'
-import { toast } from 'sonner'
-import { useAuth } from '@/contexts/AuthContext'
+} from '@/lib/domain-validation';
+import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface SettingsDialogProps {
   open: boolean
@@ -50,104 +50,104 @@ export function SettingsDialog({
   labels = [],
   onImportEmails
 }: SettingsDialogProps) {
-  const { user } = useAuth()
-  const [validationErrors, setValidationErrors] = useState<ValidationError[]>([])
-  const [isTesting, setIsTesting] = useState<'smtp' | 'imap' | 'both' | null>(null)
+  const { user } = useAuth();
+  const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
+  const [isTesting, setIsTesting] = useState<'smtp' | 'imap' | 'both' | null>(null);
   const [testResults, setTestResults] = useState<{
     smtp?: { success: boolean; message: string }
     imap?: { success: boolean; message: string }
-  }>({})
-  const [accountEmail, setAccountEmail] = useState('')
-  const [currentPassword, setCurrentPassword] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
+  }>({});
+  const [accountEmail, setAccountEmail] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   useEffect(() => {
     if (user?.email) {
-      setAccountEmail(user.email)
+      setAccountEmail(user.email);
     }
-  }, [user])
+  }, [user]);
 
   const handleUpdateAccount = async () => {
     if (newPassword && newPassword !== confirmPassword) {
       toast.error('Password Mismatch', {
         description: 'New password and confirmation do not match.'
-      })
-      return
+      });
+      return;
     }
 
     if (newPassword && !currentPassword) {
       toast.error('Current Password Required', {
         description: 'Please enter your current password to change it.'
-      })
-      return
+      });
+      return;
     }
 
     if (!accountEmail || !accountEmail.includes('@')) {
       toast.error('Invalid Email', {
         description: 'Please enter a valid email address.'
-      })
-      return
+      });
+      return;
     }
 
     try {
-      const currentUserId = localStorage.getItem('current_user_id')
+      const currentUserId = localStorage.getItem('current_user_id');
       if (!currentUserId) {
         toast.error('Not Logged In', {
           description: 'Please log in to update account settings.'
-        })
-        return
+        });
+        return;
       }
 
-      const userKey = `user_${currentUserId}`
-      const storedUser = localStorage.getItem(userKey)
+      const userKey = `user_${currentUserId}`;
+      const storedUser = localStorage.getItem(userKey);
       if (!storedUser) {
         toast.error('User Not Found', {
           description: 'Could not find user data.'
-        })
-        return
+        });
+        return;
       }
 
-      const userData = JSON.parse(storedUser)
+      const userData = JSON.parse(storedUser);
 
       if (newPassword && userData.password !== currentPassword) {
         toast.error('Incorrect Password', {
           description: 'Current password is incorrect.'
-        })
-        return
+        });
+        return;
       }
 
       const updatedUser = {
         ...userData,
         email: accountEmail,
         ...(newPassword && { password: newPassword })
-      }
+      };
 
-      localStorage.setItem(userKey, JSON.stringify(updatedUser))
+      localStorage.setItem(userKey, JSON.stringify(updatedUser));
       
-      setCurrentPassword('')
-      setNewPassword('')
-      setConfirmPassword('')
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
 
       toast.success('Account Updated', {
         description: 'Your account settings have been updated successfully.'
-      })
-    } catch (error) {
+      });
+    } catch (_error: unknown) {
       toast.error('Update Failed', {
         description: 'Failed to update account settings.'
-      })
+      });
     }
-  }
+  };
 
   const updateSettings = (updates: Partial<EmailSettings>) => {
-    onSettingsChange({ ...settings, ...updates })
-    setValidationErrors([])
-  }
+    onSettingsChange({ ...settings, ...updates });
+    setValidationErrors([]);
+  };
 
   useEffect(() => {
     if (settings.customDomain?.enabled && settings.customDomain?.smtp.username) {
-      const domain = getDomainFromEmail(settings.customDomain.smtp.username)
-      const preset = detectDomainPreset(settings.customDomain.smtp.username)
+      const _domain = getDomainFromEmail(settings.customDomain.smtp.username);
+      const preset = detectDomainPreset(settings.customDomain.smtp.username);
       
       if (preset && (
         !settings.customDomain.smtp.host || 
@@ -169,53 +169,64 @@ export function SettingsDialog({
               encryption: settings.customDomain.imap.encryption || preset.imap.encryption
             }
           }
-        })
+        });
       }
     }
-  }, [settings.customDomain?.smtp.username])
+  }, [settings.customDomain?.smtp.username]);
 
   const handleTestConnection = async (type: 'smtp' | 'imap' | 'both') => {
-    if (!settings.customDomain) return
+    if (!settings.customDomain) return;
 
-    setIsTesting(type)
-    setTestResults({})
+    setIsTesting(type);
+    setTestResults({});
 
-    const tests: Array<{ type: 'smtp' | 'imap'; config: any }> = []
-    
+    const tests: Array<{
+      type: 'smtp' | 'imap';
+      config: {
+        host: string;
+        port: number;
+        username: string;
+        password: string;
+        encryption: string;
+        authMethod?: string;
+        apiKey?: string;
+      };
+    }> = [];
+
     if (type === 'smtp' || type === 'both') {
       tests.push({
         type: 'smtp',
         config: settings.customDomain.smtp
-      })
+      });
     }
 
     if (type === 'imap' || type === 'both') {
       tests.push({
         type: 'imap',
         config: settings.customDomain.imap
-      })
+      });
     }
 
-    const results: any = {}
+    const results: Record<string, { success: boolean; message: string; details?: string }> = {};
 
     for (const test of tests) {
-      const result = await testConnection(test.type, test.config)
-      results[test.type] = result
+      const result = await testConnection(test.type, test.config);
+      results[test.type] = result;
       
       if (result.success) {
         toast.success(result.message, {
           description: result.details
-        })
+        });
       } else {
         toast.error(result.message, {
           description: result.details
-        })
+        });
       }
     }
 
-    setTestResults(results)
-    setIsTesting(null)
-  }
+    setTestResults(results);
+    setIsTesting(null);
+  };
 
   const handleDone = () => {
     if (settings.customDomain?.enabled) {
@@ -223,30 +234,30 @@ export function SettingsDialog({
         domain: settings.customDomain.domain,
         smtp: settings.customDomain.smtp,
         imap: settings.customDomain.imap
-      })
+      });
 
       if (!validation.isValid) {
-        setValidationErrors(validation.errors)
+        setValidationErrors(validation.errors);
         toast.error('Validation Error', {
           description: 'Please fix the errors before saving.'
-        })
-        return
+        });
+        return;
       }
     }
 
     toast.success('Settings Saved', {
       description: 'Your settings have been saved successfully.'
-    })
-    onClose()
-  }
+    });
+    onClose();
+  };
 
   const getErrorForField = (field: string): string | undefined => {
-    return validationErrors.find(e => e.field === field)?.message
-  }
+    return validationErrors.find(e => e.field === field)?.message;
+  };
 
   const detectedPreset = settings.customDomain?.smtp.username 
     ? detectDomainPreset(settings.customDomain.smtp.username) 
-    : null
+    : null;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -1214,5 +1225,5 @@ export function SettingsDialog({
         </Tabs>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

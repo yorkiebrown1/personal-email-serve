@@ -1,10 +1,10 @@
-import { Email, AICategorization, SmartLabelConfig, Label } from './types'
+import { Email, AICategorization, SmartLabelConfig, Label } from './types';
 
 export async function categorizeEmailWithAI(email: Email): Promise<AICategorization> {
   const emailContent = `From: ${email.from.name} <${email.from.email}>
 To: ${email.to.join(', ')}
 Subject: ${email.subject}
-Body: ${email.body.replace(/<[^>]*>/g, '').substring(0, 1000)}`
+Body: ${email.body.replace(/<[^>]*>/g, '').substring(0, 1000)}`;
 
   const promptText = `You are an email categorization assistant. Analyze this email and provide a categorization.
 
@@ -32,26 +32,26 @@ Return ONLY valid JSON in this exact format:
   "confidence": 85,
   "suggestedLabels": ["label1", "label2"],
   "reasoning": "Brief explanation"
-}`
+}`;
 
   try {
-    const response = await window.spark.llm(promptText, 'gpt-4o-mini', true)
-    const result = JSON.parse(response)
+    const response = await window.spark.llm(promptText, 'gpt-4o-mini', true);
+    const result = JSON.parse(response);
     
     return {
       category: result.category || 'Other',
       confidence: result.confidence || 50,
       suggestedLabels: result.suggestedLabels || [],
       reasoning: result.reasoning || 'AI categorization completed'
-    }
+    };
   } catch (error) {
-    console.error('AI categorization error:', error)
+    console.error('AI categorization error:', error);
     return {
       category: 'Other',
       confidence: 0,
       suggestedLabels: [],
       reasoning: 'Categorization failed'
-    }
+    };
   }
 }
 
@@ -59,19 +59,19 @@ export async function categorizeBulkEmails(
   emails: Email[],
   onProgress?: (processed: number, total: number) => void
 ): Promise<Map<string, AICategorization>> {
-  const results = new Map<string, AICategorization>()
+  const results = new Map<string, AICategorization>();
   
   for (let i = 0; i < emails.length; i++) {
-    const email = emails[i]
-    const categorization = await categorizeEmailWithAI(email)
-    results.set(email.id, categorization)
+    const email = emails[i];
+    const categorization = await categorizeEmailWithAI(email);
+    results.set(email.id, categorization);
     
     if (onProgress) {
-      onProgress(i + 1, emails.length)
+      onProgress(i + 1, emails.length);
     }
   }
   
-  return results
+  return results;
 }
 
 export function applyAICategorization(
@@ -80,31 +80,31 @@ export function applyAICategorization(
   smartLabels: SmartLabelConfig[],
   allLabels: Label[]
 ): Email {
-  let updatedEmail = {
+  const updatedEmail = {
     ...email,
     aiCategory: categorization.category,
     aiConfidence: categorization.confidence
-  }
+  };
 
-  const enabledSmartLabels = smartLabels.filter(sl => sl.enabled && sl.autoApply)
+  const enabledSmartLabels = smartLabels.filter(sl => sl.enabled && sl.autoApply);
   
   for (const smartLabel of enabledSmartLabels) {
-    const categoryMatch = smartLabel.name.toLowerCase() === categorization.category.toLowerCase()
+    const categoryMatch = smartLabel.name.toLowerCase() === categorization.category.toLowerCase();
     const keywordMatch = smartLabel.keywords?.some(keyword => 
       categorization.suggestedLabels.some(label => 
         label.toLowerCase().includes(keyword.toLowerCase())
       )
-    )
+    );
     
     if (categoryMatch || keywordMatch) {
-      const actualLabel = allLabels.find(l => l.isSmart && l.name === smartLabel.name)
+      const actualLabel = allLabels.find(l => l.isSmart && l.name === smartLabel.name);
       if (actualLabel && !updatedEmail.labels.includes(actualLabel.id)) {
-        updatedEmail.labels = [...updatedEmail.labels, actualLabel.id]
+        updatedEmail.labels = [...updatedEmail.labels, actualLabel.id];
       }
     }
   }
   
-  return updatedEmail
+  return updatedEmail;
 }
 
 export function getDefaultSmartLabels(): SmartLabelConfig[] {
@@ -164,5 +164,5 @@ export function getDefaultSmartLabels(): SmartLabelConfig[] {
       createdAt: Date.now(),
       lastModified: Date.now()
     }
-  ]
+  ];
 }

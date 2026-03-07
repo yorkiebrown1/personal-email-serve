@@ -8,7 +8,7 @@ interface EmailWithThread {
   inReplyTo: string | null;
   references: string | null;
   subject: string;
-  from: any;
+  from: string;
   timestamp: Date;
   read: boolean;
   starred: boolean;
@@ -213,9 +213,8 @@ export class ThreadingService {
           const participants = new Set<string>();
           
           threadEmails.forEach((email) => {
-            const from = email.from as { email: string; name?: string };
-            if (from?.email) {
-              participants.add(from.email);
+            if (email.from) {
+              participants.add(email.from);
             }
           });
 

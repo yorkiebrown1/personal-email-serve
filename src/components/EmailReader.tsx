@@ -1,8 +1,8 @@
-import { Button } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 import {
   ArrowLeft,
   ArrowBendUpLeft,
@@ -12,10 +12,10 @@ import {
   Star,
   DotsThree,
   Paperclip
-} from '@phosphor-icons/react'
-import { Email, Label } from '@/lib/types'
-import { getInitials, formatTimestamp } from '@/lib/email-utils'
-import { cn } from '@/lib/utils'
+} from '@phosphor-icons/react';
+import { Email, Label } from '@/lib/types';
+import { getInitials, formatTimestamp } from '@/lib/email-utils';
+import { cn } from '@/lib/utils';
 
 interface EmailReaderProps {
   email: Email
@@ -38,7 +38,7 @@ export function EmailReader({
   onDelete,
   onStarToggle
 }: EmailReaderProps) {
-  const emailLabels = labels.filter((label) => email.labels.includes(label.id))
+  const emailLabels = labels.filter((label) => email.labels.includes(label.id));
 
   return (
     <div className="flex h-full flex-col">
@@ -168,5 +168,5 @@ export function EmailReader({
         </div>
       </ScrollArea>
     </div>
-  )
+  );
 }

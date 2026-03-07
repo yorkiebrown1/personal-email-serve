@@ -1,9 +1,9 @@
-import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
-import { Progress } from '@/components/ui/progress'
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
 import { 
   CheckCircle, 
   XCircle, 
@@ -11,9 +11,9 @@ import {
   HardDrives,
   Lightning,
   Warning
-} from '@phosphor-icons/react'
-import { EmailSettings } from '@/lib/types'
-import { testSmtpConnection, testImapConnection, ConnectionTestResult } from '@/lib/mail-server-utils'
+} from '@phosphor-icons/react';
+import { EmailSettings } from '@/lib/types';
+import { testSmtpConnection, testImapConnection, ConnectionTestResult } from '@/lib/mail-server-utils';
 
 interface ConnectionTesterProps {
   settings: EmailSettings
@@ -23,141 +23,141 @@ type TestState = 'idle' | 'testing' | 'success' | 'error'
 type TestStage = 'idle' | 'resolving' | 'connecting' | 'authenticating' | 'verifying' | 'complete'
 
 export function ConnectionTester({ settings }: ConnectionTesterProps) {
-  const [smtpState, setSmtpState] = useState<TestState>('idle')
-  const [imapState, setImapState] = useState<TestState>('idle')
-  const [smtpStage, setSmtpStage] = useState<TestStage>('idle')
-  const [imapStage, setImapStage] = useState<TestStage>('idle')
-  const [smtpResult, setSmtpResult] = useState<ConnectionTestResult | null>(null)
-  const [imapResult, setImapResult] = useState<ConnectionTestResult | null>(null)
+  const [smtpState, setSmtpState] = useState<TestState>('idle');
+  const [imapState, setImapState] = useState<TestState>('idle');
+  const [smtpStage, setSmtpStage] = useState<TestStage>('idle');
+  const [imapStage, setImapStage] = useState<TestStage>('idle');
+  const [smtpResult, setSmtpResult] = useState<ConnectionTestResult | null>(null);
+  const [imapResult, setImapResult] = useState<ConnectionTestResult | null>(null);
 
   const handleTestSmtp = async () => {
-    if (!settings.customDomain?.enabled) return
+    if (!settings.customDomain?.enabled) return;
 
-    setSmtpState('testing')
-    setSmtpResult(null)
-    setSmtpStage('resolving')
+    setSmtpState('testing');
+    setSmtpResult(null);
+    setSmtpStage('resolving');
 
     try {
-      await new Promise(resolve => setTimeout(resolve, 400))
-      setSmtpStage('connecting')
+      await new Promise(resolve => setTimeout(resolve, 400));
+      setSmtpStage('connecting');
       
-      await new Promise(resolve => setTimeout(resolve, 400))
-      setSmtpStage('authenticating')
+      await new Promise(resolve => setTimeout(resolve, 400));
+      setSmtpStage('authenticating');
       
-      await new Promise(resolve => setTimeout(resolve, 400))
-      setSmtpStage('verifying')
+      await new Promise(resolve => setTimeout(resolve, 400));
+      setSmtpStage('verifying');
       
-      const result = await testSmtpConnection(settings.customDomain)
-      setSmtpStage('complete')
-      setSmtpResult(result)
-      setSmtpState(result.success ? 'success' : 'error')
+      const result = await testSmtpConnection(settings.customDomain);
+      setSmtpStage('complete');
+      setSmtpResult(result);
+      setSmtpState(result.success ? 'success' : 'error');
     } catch (error) {
       setSmtpResult({
         success: false,
         message: 'Connection test failed',
         details: error instanceof Error ? error.message : 'Unknown error'
-      })
-      setSmtpState('error')
-      setSmtpStage('idle')
+      });
+      setSmtpState('error');
+      setSmtpStage('idle');
     }
-  }
+  };
 
   const handleTestImap = async () => {
-    if (!settings.customDomain?.enabled) return
+    if (!settings.customDomain?.enabled) return;
 
-    setImapState('testing')
-    setImapResult(null)
-    setImapStage('resolving')
+    setImapState('testing');
+    setImapResult(null);
+    setImapStage('resolving');
 
     try {
-      await new Promise(resolve => setTimeout(resolve, 400))
-      setImapStage('connecting')
+      await new Promise(resolve => setTimeout(resolve, 400));
+      setImapStage('connecting');
       
-      await new Promise(resolve => setTimeout(resolve, 500))
-      setImapStage('authenticating')
+      await new Promise(resolve => setTimeout(resolve, 500));
+      setImapStage('authenticating');
       
-      await new Promise(resolve => setTimeout(resolve, 500))
-      setImapStage('verifying')
+      await new Promise(resolve => setTimeout(resolve, 500));
+      setImapStage('verifying');
       
-      const result = await testImapConnection(settings.customDomain)
-      setImapStage('complete')
-      setImapResult(result)
-      setImapState(result.success ? 'success' : 'error')
+      const result = await testImapConnection(settings.customDomain);
+      setImapStage('complete');
+      setImapResult(result);
+      setImapState(result.success ? 'success' : 'error');
     } catch (error) {
       setImapResult({
         success: false,
         message: 'Connection test failed',
         details: error instanceof Error ? error.message : 'Unknown error'
-      })
-      setImapState('error')
-      setImapStage('idle')
+      });
+      setImapState('error');
+      setImapStage('idle');
     }
-  }
+  };
 
   const handleTestBoth = async () => {
-    await handleTestSmtp()
-    await handleTestImap()
-  }
+    await handleTestSmtp();
+    await handleTestImap();
+  };
 
   const getStageMessage = (stage: TestStage): string => {
     switch (stage) {
       case 'resolving':
-        return 'Resolving server address...'
+        return 'Resolving server address...';
       case 'connecting':
-        return 'Establishing connection...'
+        return 'Establishing connection...';
       case 'authenticating':
-        return 'Authenticating credentials...'
+        return 'Authenticating credentials...';
       case 'verifying':
-        return 'Verifying server capabilities...'
+        return 'Verifying server capabilities...';
       case 'complete':
-        return 'Test complete'
+        return 'Test complete';
       default:
-        return 'Waiting to test...'
+        return 'Waiting to test...';
     }
-  }
+  };
 
   const getStageProgress = (stage: TestStage): number => {
     switch (stage) {
       case 'resolving':
-        return 20
+        return 20;
       case 'connecting':
-        return 40
+        return 40;
       case 'authenticating':
-        return 60
+        return 60;
       case 'verifying':
-        return 80
+        return 80;
       case 'complete':
-        return 100
+        return 100;
       default:
-        return 0
+        return 0;
     }
-  }
+  };
 
   const getStateIcon = (state: TestState) => {
     switch (state) {
       case 'testing':
-        return <CircleNotch className="animate-spin" size={18} />
+        return <CircleNotch className="animate-spin" size={18} />;
       case 'success':
-        return <CheckCircle className="text-green-600" size={18} weight="fill" />
+        return <CheckCircle className="text-green-600" size={18} weight="fill" />;
       case 'error':
-        return <XCircle className="text-destructive" size={18} weight="fill" />
+        return <XCircle className="text-destructive" size={18} weight="fill" />;
       default:
-        return <HardDrives className="text-muted-foreground" size={18} />
+        return <HardDrives className="text-muted-foreground" size={18} />;
     }
-  }
+  };
 
   const getStateBadge = (state: TestState) => {
     switch (state) {
       case 'testing':
-        return <Badge variant="secondary">Testing...</Badge>
+        return <Badge variant="secondary">Testing...</Badge>;
       case 'success':
-        return <Badge className="bg-green-600 text-white hover:bg-green-700">Connected</Badge>
+        return <Badge className="bg-green-600 text-white hover:bg-green-700">Connected</Badge>;
       case 'error':
-        return <Badge variant="destructive">Failed</Badge>
+        return <Badge variant="destructive">Failed</Badge>;
       default:
-        return <Badge variant="outline">Not tested</Badge>
+        return <Badge variant="outline">Not tested</Badge>;
     }
-  }
+  };
 
   if (!settings.customDomain?.enabled) {
     return (
@@ -166,7 +166,7 @@ export function ConnectionTester({ settings }: ConnectionTesterProps) {
           Enable custom domain configuration in Settings to test mail server connections.
         </AlertDescription>
       </Alert>
-    )
+    );
   }
 
   const canTest = settings.customDomain?.smtp.host && 
@@ -174,21 +174,21 @@ export function ConnectionTester({ settings }: ConnectionTesterProps) {
                   settings.customDomain?.smtp.username &&
                   settings.customDomain?.imap.username &&
                   settings.customDomain?.smtp.password &&
-                  settings.customDomain?.imap.password
+                  settings.customDomain?.imap.password;
 
   const getConfigIssues = () => {
-    if (!settings.customDomain) return []
-    const issues: string[] = []
+    if (!settings.customDomain) return [];
+    const issues: string[] = [];
     
-    if (!settings.customDomain.smtp.host) issues.push('SMTP host not configured')
-    if (!settings.customDomain.smtp.username) issues.push('SMTP username not set')
-    if (!settings.customDomain.smtp.password) issues.push('SMTP password not set')
-    if (!settings.customDomain.imap.host) issues.push('IMAP host not configured')
-    if (!settings.customDomain.imap.username) issues.push('IMAP username not set')
-    if (!settings.customDomain.imap.password) issues.push('IMAP password not set')
+    if (!settings.customDomain.smtp.host) issues.push('SMTP host not configured');
+    if (!settings.customDomain.smtp.username) issues.push('SMTP username not set');
+    if (!settings.customDomain.smtp.password) issues.push('SMTP password not set');
+    if (!settings.customDomain.imap.host) issues.push('IMAP host not configured');
+    if (!settings.customDomain.imap.username) issues.push('IMAP username not set');
+    if (!settings.customDomain.imap.password) issues.push('IMAP password not set');
     
-    return issues
-  }
+    return issues;
+  };
 
   return (
     <div className="space-y-4">
@@ -451,5 +451,5 @@ export function ConnectionTester({ settings }: ConnectionTesterProps) {
         </Card>
       )}
     </div>
-  )
+  );
 }
