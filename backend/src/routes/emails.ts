@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { ThreadingService } from '../services/ThreadingService';
 import { sendEmail as smtpSendEmail } from '../services/SMTPService';
+import { categorizeEmail } from '../workers/aiCategorization.worker';
 import prisma from '../config/database';
 import { logger } from '../utils/logger';
 
@@ -55,6 +56,47 @@ router.get(
     } catch (error) {
       logger.error('Get thread error:', error);
       res.status(500).json({ error: 'Failed to get thread' });
+    }
+  }
+);
+
+/**
+ * POST /api/emails/categorize
+ * AI-categorize an email by its ID (queues a Bull job)
+ */
+const categorizeSchema = z.object({
+  emailId: z.number().int().positive(),
+});
+
+router.post(
+  '/categorize',
+  authenticateToken,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const userId = req.userId!;
+      const parsed = categorizeSchema.safeParse(req.body);
+
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+      }
+
+      const { emailId } = parsed.data;
+
+      // Verify email belongs to user
+      const email = await prisma.email.findFirst({
+        where: { id: emailId, userId },
+      });
+
+      if (!email) {
+        return res.status(404).json({ error: 'Email not found' });
+      }
+
+      await categorizeEmail(emailId);
+
+      res.json({ success: true, message: 'AI categorization queued' });
+    } catch (error) {
+      logger.error('Categorize email error:', error);
+      res.status(500).json({ error: 'Failed to queue categorization' });
     }
   }
 );
@@ -274,7 +316,6 @@ router.get(
     }
   }
 );
-
 
 router.get(
   '/:id',
