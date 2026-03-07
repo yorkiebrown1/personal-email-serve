@@ -54,6 +54,14 @@ services:
       - uploads_data:/app/uploads
     restart: unless-stopped
 
+  frontend:
+    build: .
+    depends_on:
+      - backend
+    ports:
+      - '80:80'
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   redis_data:

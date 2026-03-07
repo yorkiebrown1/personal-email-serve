@@ -13,12 +13,12 @@ export interface MailConfig {
 
 export const defaultMailConfig: MailConfig = {
   smtp: {
-    host: process.env.DEFAULT_SMTP_HOST || 'smtp.gmail.com',
+    host: process.env.DEFAULT_SMTP_HOST || 'localhost',
     port: parseInt(process.env.DEFAULT_SMTP_PORT || '587', 10),
     secure: false,
   },
   imap: {
-    host: process.env.DEFAULT_IMAP_HOST || 'imap.gmail.com',
+    host: process.env.DEFAULT_IMAP_HOST || 'localhost',
     port: parseInt(process.env.DEFAULT_IMAP_PORT || '993', 10),
     secure: true,
   },
