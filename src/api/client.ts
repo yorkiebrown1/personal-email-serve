@@ -181,6 +181,32 @@ export interface PaginatedResponse<T> {
   limit?: number;
 }
 
+export interface ScheduledEmail {
+  id: string;
+  userId: number;
+  to: string[];
+  cc: string[];
+  bcc: string[];
+  subject: string;
+  body: string;
+  scheduledFor: string;
+  timezone: string;
+  status: 'pending' | 'sent' | 'failed' | 'cancelled';
+  sentAt?: string;
+  error?: string;
+  createdAt: string;
+}
+
+export interface SavedSearch {
+  id: string;
+  userId: number;
+  name: string;
+  query?: string;
+  filters: Record<string, unknown>;
+  createdAt: string;
+  lastUsed: string;
+}
+
 export interface ConnectionConfig {
   host: string;
   port: number;
@@ -529,6 +555,72 @@ class ApiClient {
     return this.request<{ imported: number }>('/emails/import', {
       method: 'POST',
       body: JSON.stringify({ emails }),
+    });
+  }
+
+  async searchEmails(
+    q: string,
+    page = 1,
+    limit = 50,
+  ): Promise<PaginatedResponse<Email>> {
+    const query = new URLSearchParams({ q, page: String(page), limit: String(limit) });
+    const response = await this.request<{ emails: Email[]; total: number; page: number; limit: number }>(
+      `/emails/search?${query}`,
+    );
+    return { data: response.emails, total: response.total, page: response.page, limit: response.limit };
+  }
+
+  // ============================================================================
+  // Scheduled emails
+  // ============================================================================
+
+  async getScheduledEmails(status = 'pending'): Promise<ScheduledEmail[]> {
+    return this.request<ScheduledEmail[]>(`/scheduled-emails?status=${encodeURIComponent(status)}`);
+  }
+
+  async scheduleEmail(data: {
+    to: string[];
+    cc?: string[];
+    bcc?: string[];
+    subject: string;
+    body: string;
+    scheduledFor: string;
+    timezone: string;
+  }): Promise<ScheduledEmail> {
+    return this.request<ScheduledEmail>('/scheduled-emails', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async cancelScheduledEmail(id: string): Promise<{ cancelled: boolean }> {
+    return this.request<{ cancelled: boolean }>(`/scheduled-emails/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // ============================================================================
+  // Saved searches
+  // ============================================================================
+
+  async getSavedSearches(): Promise<SavedSearch[]> {
+    return this.request<SavedSearch[]>('/saved-searches');
+  }
+
+  async createSavedSearch(data: {
+    name: string;
+    query?: string;
+    filters: Record<string, unknown>;
+  }): Promise<SavedSearch> {
+    return this.request<SavedSearch>('/saved-searches', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteSavedSearch(id: string): Promise<{ deleted: boolean }> {
+    return this.request<{ deleted: boolean }>(`/saved-searches/${id}`, {
+      method: 'DELETE',
     });
   }
 

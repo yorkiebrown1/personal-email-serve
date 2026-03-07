@@ -14,6 +14,8 @@ import emailsRouter from './routes/emails';
 import labelsRouter from './routes/labels';
 import filtersRouter from './routes/filters';
 import settingsRouter from './routes/settings';
+import scheduledEmailsRouter from './routes/scheduledEmails';
+import savedSearchesRouter from './routes/savedSearches';
 // Load environment variables
 dotenv.config();
 
@@ -50,6 +52,8 @@ app.use('/api/emails', emailsRouter);
 app.use('/api/labels', labelsRouter);
 app.use('/api/filters', filtersRouter);
 app.use('/api/settings', settingsRouter);
+app.use('/api/scheduled-emails', scheduledEmailsRouter);
+app.use('/api/saved-searches', savedSearchesRouter);
 
 // 404 handler
 app.use(notFoundHandler);
@@ -105,6 +109,10 @@ process.on('SIGINT', () => {
   process.exit(0);
 });
 
-startServer();
+// Only start the HTTP server when this file is the direct entry point.
+// When imported as a module (e.g. in tests) the caller owns the lifecycle.
+if (require.main === module) {
+  startServer();
+}
 
 export default app;

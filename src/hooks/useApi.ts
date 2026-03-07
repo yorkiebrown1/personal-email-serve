@@ -8,6 +8,7 @@ import type {
   FilterCondition,
   FilterAction,
   ImportEmailPayload,
+  SavedSearch,
 } from '@/api/client'
 
 // ============================================================================
@@ -17,11 +18,14 @@ import type {
 export const queryKeys = {
   emails: (params?: object) => ['emails', params] as const,
   email: (id: number) => ['emails', id] as const,
+  emailSearch: (q: string) => ['emails', 'search', q] as const,
   threads: (params?: object) => ['threads', params] as const,
   thread: (id: string) => ['threads', id] as const,
   labels: () => ['labels'] as const,
   filters: () => ['filters'] as const,
   settings: () => ['settings'] as const,
+  scheduledEmails: (status?: string) => ['scheduled-emails', status] as const,
+  savedSearches: () => ['saved-searches'] as const,
 }
 
 // ============================================================================
@@ -102,6 +106,88 @@ export function useImportEmails() {
     mutationFn: (emails: ImportEmailPayload[]) => apiClient.importEmails(emails),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['emails'] })
+    },
+  })
+}
+
+export function useSearchEmails(q: string, page = 1, limit = 50) {
+  return useQuery({
+    queryKey: queryKeys.emailSearch(q),
+    queryFn: () => apiClient.searchEmails(q, page, limit),
+    enabled: q.trim().length > 0 && apiClient.isAuthenticated(),
+  })
+}
+
+// ============================================================================
+// Scheduled Email Hooks
+// ============================================================================
+
+export function useScheduledEmails(status = 'pending') {
+  return useQuery({
+    queryKey: queryKeys.scheduledEmails(status),
+    queryFn: () => apiClient.getScheduledEmails(status),
+    enabled: apiClient.isAuthenticated(),
+  })
+}
+
+export function useScheduleEmail() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: {
+      to: string[];
+      cc?: string[];
+      bcc?: string[];
+      subject: string;
+      body: string;
+      scheduledFor: string;
+      timezone: string;
+    }) => apiClient.scheduleEmail(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.scheduledEmails() })
+    },
+  })
+}
+
+export function useCancelScheduledEmail() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiClient.cancelScheduledEmail(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.scheduledEmails() })
+    },
+  })
+}
+
+// ============================================================================
+// Saved Search Hooks
+// ============================================================================
+
+export function useSavedSearches() {
+  return useQuery({
+    queryKey: queryKeys.savedSearches(),
+    queryFn: () => apiClient.getSavedSearches(),
+    enabled: apiClient.isAuthenticated(),
+  })
+}
+
+export function useCreateSavedSearch() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: { name: string; query?: string; filters: Record<string, unknown> }) =>
+      apiClient.createSavedSearch(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.savedSearches() })
+    },
+  })
+}
+
+export function useDeleteSavedSearch() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiClient.deleteSavedSearch(id),
+    onSuccess: (_data: { deleted: boolean }, id: string) => {
+      queryClient.removeQueries({ queryKey: ['saved-searches', id] })
+      queryClient.invalidateQueries({ queryKey: queryKeys.savedSearches() })
     },
   })
 }
