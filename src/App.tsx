@@ -21,6 +21,7 @@ import {
   useFilters,
   useSettings,
   useUpdateEmail,
+  useSendEmail,
   useBulkUpdateEmails,
   useCreateLabel,
   useDeleteLabel,
@@ -29,6 +30,7 @@ import {
   useDeleteFilter,
   useToggleFilter,
   useUpdateSettings,
+  useUploadAttachments,
   adaptApiEmail,
   adaptApiLabel,
   adaptApiFilter,
@@ -74,6 +76,8 @@ function App() {
 
   // Mutations
   const updateEmailMutation = useUpdateEmail()
+  const sendEmailMutation = useSendEmail()
+  const uploadAttachmentsMutation = useUploadAttachments()
   const bulkUpdateEmailsMutation = useBulkUpdateEmails()
   const createLabelMutation = useCreateLabel()
   const deleteLabelMutation = useDeleteLabel()
@@ -163,15 +167,34 @@ function App() {
     queryClient.invalidateQueries({ queryKey: queryKeys.emails() })
   }
 
-  const handleSendEmail = (_emailData: {
+  const handleSendEmail = (emailData: {
     to: string[]
     cc: string[]
     bcc: string[]
     subject: string
     body: string
+    files: File[]
   }) => {
-    // TODO: Implement send email via backend API when a send/create endpoint is available
-    queryClient.invalidateQueries({ queryKey: queryKeys.emails() })
+    const sendPayload = {
+      to: emailData.to,
+      cc: emailData.cc.length > 0 ? emailData.cc : undefined,
+      bcc: emailData.bcc.length > 0 ? emailData.bcc : undefined,
+      subject: emailData.subject,
+      body: emailData.body,
+    }
+
+    if (emailData.files.length > 0) {
+      uploadAttachmentsMutation.mutate(
+        { files: emailData.files },
+        {
+          onSuccess: () => {
+            sendEmailMutation.mutate(sendPayload)
+          },
+        }
+      )
+    } else {
+      sendEmailMutation.mutate(sendPayload)
+    }
   }
 
   const handleCreateLabel = (name: string, color: string) => {

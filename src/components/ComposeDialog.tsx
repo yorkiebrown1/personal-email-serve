@@ -19,7 +19,7 @@ interface Attachment {
   name: string
   size: number
   type: string
-  data: string
+  file: File
 }
 
 interface ComposeDialogProps {
@@ -31,6 +31,7 @@ interface ComposeDialogProps {
     bcc: string[]
     subject: string
     body: string
+    files: File[]
   }) => void
   onSchedule?: (email: {
     to: string[]
@@ -109,21 +110,14 @@ export function ComposeDialog({
         return
       }
 
-      const reader = new FileReader()
-      reader.onload = (event) => {
-        const newAttachment: Attachment = {
-          id: `attachment-${Date.now()}-${Math.random()}`,
-          name: file.name,
-          size: file.size,
-          type: file.type,
-          data: event.target?.result as string
-        }
-        setAttachments((prev) => [...prev, newAttachment])
+      const newAttachment: Attachment = {
+        id: `attachment-${Date.now()}-${Math.random()}`,
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        file,
       }
-      reader.onerror = () => {
-        toast.error(`Failed to read ${file.name}`)
-      }
-      reader.readAsDataURL(file)
+      setAttachments((prev) => [...prev, newAttachment])
     })
 
     if (fileInputRef.current) {
@@ -157,7 +151,8 @@ export function ComposeDialog({
       cc: cc.split(',').map((e) => e.trim()).filter(Boolean),
       bcc: bcc.split(',').map((e) => e.trim()).filter(Boolean),
       subject: subject.trim(),
-      body: body.trim()
+      body: body.trim(),
+      files: attachments.map((a) => a.file),
     }
 
     setTo('')

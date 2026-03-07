@@ -71,6 +71,25 @@ export function useDeleteEmail() {
   })
 }
 
+export function useSendEmail() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: {
+      to: string[];
+      cc?: string[];
+      bcc?: string[];
+      subject: string;
+      body: string;
+      isDraft?: boolean;
+      inReplyTo?: string;
+      references?: string;
+    }) => apiClient.sendEmail(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['emails'] })
+    },
+  })
+}
+
 export function useBulkUpdateEmails() {
   const queryClient = useQueryClient()
   return useMutation({
