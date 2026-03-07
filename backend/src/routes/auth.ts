@@ -7,10 +7,12 @@ import {
   authenticateToken,
   generateToken,
   generateRefreshToken,
+  verifyRefreshToken,
   AuthRequest,
 } from '../middleware/auth';
 import { authLimiter } from '../middleware/rateLimiter';
 import { logger } from '../utils/logger';
+import redisClient from '../config/redis';
 
 const router = express.Router();
 
@@ -100,26 +102,46 @@ router.post('/login', async (req: Request, res: Response) => {
 
 /**
  * POST /api/auth/refresh
- * Expects: Authorization: Bearer <refreshToken>
+ * Expects: { refreshToken: string }
  */
-router.post('/refresh', authenticateToken, async (req: AuthRequest, res: Response) => {
+router.post('/refresh', async (req: Request, res: Response) => {
   try {
-    const userId = req.userId!;
-    const token = generateToken(userId);
+    const { refreshToken } = req.body;
+    if (!refreshToken) {
+      return res.status(400).json({ error: 'Refresh token required' });
+    }
+
+    // Check if the refresh token has been blacklisted
+    const isBlacklisted = await redisClient.get(`bl:${refreshToken}`);
+    if (isBlacklisted) {
+      return res.status(403).json({ error: 'Token has been revoked' });
+    }
+
+    const decoded = verifyRefreshToken(refreshToken);
+    const token = generateToken(decoded.userId);
     res.json({ token });
   } catch (error) {
     logger.error('Refresh error:', error);
-    res.status(500).json({ error: 'Token refresh failed' });
+    res.status(403).json({ error: 'Invalid or expired refresh token' });
   }
 });
 
 /**
  * POST /api/auth/logout
- * Tokens are stateless JWTs; actual invalidation is handled client-side.
- * For server-side invalidation, integrate a Redis token blacklist.
+ * Blacklists the refresh token in Redis so it cannot be reused.
  */
-router.post('/logout', authenticateToken, (_req: AuthRequest, res: Response) => {
-  res.json({ success: true, message: 'Logged out successfully' });
+router.post('/logout', authenticateToken, async (req: AuthRequest, res: Response) => {
+  try {
+    const refreshToken = req.body.refreshToken;
+    if (refreshToken) {
+      // Blacklist the refresh token for 30 days (matches refresh token expiry)
+      await redisClient.set(`bl:${refreshToken}`, '1', { EX: 30 * 24 * 60 * 60 });
+    }
+    res.json({ success: true, message: 'Logged out successfully' });
+  } catch (error) {
+    logger.error('Logout error:', error);
+    res.json({ success: true, message: 'Logged out successfully' });
+  }
 });
 
 const requestPasswordResetSchema = z.object({

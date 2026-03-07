@@ -34,23 +34,48 @@ Return ONLY valid JSON in this exact format:
   "reasoning": "Brief explanation"
 }`;
 
+  // TODO: Integrate a real AI/LLM provider (e.g. OpenAI, Anthropic) for production use.
+  // For now, use basic keyword-based heuristic categorization.
   try {
-    const response = await window.spark.llm(promptText, 'gpt-4o-mini', true);
-    const result = JSON.parse(response);
-    
+    const lowerBody = promptText.toLowerCase();
+    let category = 'Other';
+    let confidence = 40;
+    const suggestedLabels: string[] = [];
+
+    if (/meeting|project|deadline|report|invoice|contract/.test(lowerBody)) {
+      category = 'Work';
+      confidence = 60;
+      suggestedLabels.push('work');
+    } else if (/order|shipping|delivery|purchase|tracking/.test(lowerBody)) {
+      category = 'Shopping';
+      confidence = 60;
+      suggestedLabels.push('shopping');
+    } else if (/payment|receipt|transaction|bank|statement/.test(lowerBody)) {
+      category = 'Finance';
+      confidence = 60;
+      suggestedLabels.push('finance');
+    } else if (/flight|hotel|booking|reservation|itinerary/.test(lowerBody)) {
+      category = 'Travel';
+      confidence = 60;
+      suggestedLabels.push('travel');
+    } else if (/unsubscribe|newsletter|promotion/.test(lowerBody)) {
+      category = 'Newsletters';
+      confidence = 55;
+      suggestedLabels.push('newsletters');
+    }
+
     return {
-      category: result.category || 'Other',
-      confidence: result.confidence || 50,
-      suggestedLabels: result.suggestedLabels || [],
-      reasoning: result.reasoning || 'AI categorization completed'
+      category,
+      confidence,
+      suggestedLabels,
+      reasoning: 'Keyword-based heuristic categorization',
     };
-  } catch (error) {
-    console.error('AI categorization error:', error);
+  } catch (_error) {
     return {
       category: 'Other',
       confidence: 0,
       suggestedLabels: [],
-      reasoning: 'Categorization failed'
+      reasoning: 'Categorization failed',
     };
   }
 }

@@ -8,7 +8,7 @@ Production-ready Node.js/Express backend for MailForge email service.
 - **Email Threading**: Parse In-Reply-To and References headers to group emails into conversations
 - **Vacation Responder**: Auto-reply worker with date ranges and sender tracking
 - **Rate Limiting**: Redis-backed rate limiter (5 req/min for auth, 100 req/min for API)
-- **Security**: JWT authentication, AES-256 encryption, Helmet, CORS
+- **Security**: JWT authentication, bcrypt password hashing, AES-256 encryption for mail credentials, Helmet, CORS
 - **TypeScript**: Full type safety with Zod validation
 - **Database**: PostgreSQL with Prisma ORM
 - **Queue**: Bull for background jobs with Redis
@@ -39,8 +39,9 @@ Required environment variables:
 
 - `DATABASE_URL`: PostgreSQL connection string
 - `REDIS_URL`: Redis connection string
-- `JWT_SECRET`: JWT signing secret (64+ characters)
-- `ENCRYPTION_KEY`: AES-256 encryption key (64 hex characters)
+- `JWT_SECRET`: JWT access token signing secret (64+ characters)
+- `JWT_REFRESH_SECRET`: JWT refresh token signing secret (64+ characters, should differ from JWT_SECRET)
+- `ENCRYPTION_KEY`: AES-256-CBC key for encrypting stored mail credentials (64 hex characters = 32 bytes)
 
 Generate secure keys:
 
@@ -140,8 +141,11 @@ backend/
 
 ## Security Features
 
-- Password encryption with AES-256-CBC
-- JWT authentication with refresh tokens
+- User passwords hashed with **bcrypt** (12 rounds)
+- Mail account IMAP/SMTP credentials encrypted with **AES-256-CBC** at rest
+- JWT access tokens (7d) signed with `JWT_SECRET`
+- JWT refresh tokens (30d) signed with separate `JWT_REFRESH_SECRET`
+- Refresh token blacklisting via Redis on logout
 - Rate limiting to prevent abuse
 - Helmet.js for HTTP security headers
 - CORS configuration

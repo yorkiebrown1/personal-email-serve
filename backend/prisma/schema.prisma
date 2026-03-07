@@ -159,34 +159,37 @@ model MailAccount {
   
   enabled         Boolean   @default(true)
   lastSync        DateTime?
-  
+
+  syncLogs        SyncLog[]
+
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
-  
+
   @@map("mail_accounts")
 }
 
 model SyncLog {
-  id            Int       @id @default(autoincrement())
+  id            Int          @id @default(autoincrement())
   accountId     Int
-  status        String    // success, error
-  emailsSynced  Int       @default(0)
-  errorMessage  String?   @db.Text
-  syncedAt      DateTime  @default(now())
-  
+  account       MailAccount  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  status        String       // success, error
+  emailsSynced  Int          @default(0)
+  errorMessage  String?      @db.Text
+  syncedAt      DateTime     @default(now())
+
   @@index([accountId, syncedAt])
   @@map("sync_logs")
 }
 
 model Attachment {
   id          Int       @id @default(autoincrement())
-  emailId     String
+  emailId     String    // Loose string key — may be a messageId or temp upload ID, not a foreign key
   filename    String
   mimeType    String
   size        Int
   path        String
   createdAt   DateTime  @default(now())
-  
+
   @@index([emailId])
   @@map("attachments")
 }
