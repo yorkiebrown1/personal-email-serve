@@ -1,6 +1,11 @@
 import prisma from '../config/database';
 import { logger } from '../utils/logger';
 
+interface EmailFrom {
+  name?: string;
+  email: string;
+}
+
 interface EmailWithThread {
   id: number;
   messageId: string;
@@ -8,7 +13,7 @@ interface EmailWithThread {
   inReplyTo: string | null;
   references: string | null;
   subject: string;
-  from: any;
+  from: EmailFrom;
   timestamp: Date;
   read: boolean;
   starred: boolean;
@@ -200,7 +205,10 @@ export class ThreadingService {
         if (!threadMap.has(email.threadId)) {
           threadMap.set(email.threadId, []);
         }
-        threadMap.get(email.threadId)!.push(email as EmailWithThread);
+        threadMap.get(email.threadId)!.push({
+          ...email,
+          from: email.from as unknown as EmailFrom,
+        } as EmailWithThread);
       }
 
       // Build thread objects
@@ -213,7 +221,7 @@ export class ThreadingService {
           const participants = new Set<string>();
           
           threadEmails.forEach((email) => {
-            const from = email.from as { email: string; name?: string };
+            const from = email.from as unknown as EmailFrom;
             if (from?.email) {
               participants.add(from.email);
             }
@@ -289,7 +297,7 @@ export class ThreadingService {
 
       const participants = new Set<string>();
       emails.forEach((email) => {
-        const from = email.from as { email: string; name?: string };
+        const from = email.from as unknown as EmailFrom;
         if (from?.email) {
           participants.add(from.email);
         }
@@ -307,7 +315,10 @@ export class ThreadingService {
         lastMessageDate: lastEmail.timestamp,
         unreadCount,
         hasStarred,
-        emails: emails as EmailWithThread[],
+        emails: emails.map((e) => ({
+          ...e,
+          from: e.from as unknown as EmailFrom,
+        })) as EmailWithThread[],
       };
     } catch (error) {
       logger.error('Error getting thread by ID:', error);

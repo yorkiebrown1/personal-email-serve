@@ -7,7 +7,13 @@ export const emailSchema = z.object({
   subject: z.string().min(1),
   body: z.string(),
   isDraft: z.boolean().optional(),
-  attachments: z.array(z.any()).optional(),
+  attachments: z.array(z.object({
+    filename: z.string(),
+    mimeType: z.string(),
+    size: z.number(),
+    path: z.string().optional(),
+    url: z.string().optional(),
+  })).optional(),
 });
 
 export const loginSchema = z.object({

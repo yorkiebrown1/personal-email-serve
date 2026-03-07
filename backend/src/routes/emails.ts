@@ -1,5 +1,6 @@
 import express, { Request, Response } from 'express';
 import { z } from 'zod';
+import { Prisma } from '@prisma/client';
 import nodemailer from 'nodemailer';
 import { v4 as uuidv4 } from 'uuid';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
@@ -79,26 +80,13 @@ router.get(
 
       const skip = (page - 1) * limit;
 
-      const where: any = {
+      const where: Prisma.EmailWhereInput = {
         userId,
         folder,
+        ...(unread && { read: false }),
+        ...(starred && { starred: true }),
+        ...(labelId && { labels: { some: { labelId } } }),
       };
-
-      if (unread) {
-        where.read = false;
-      }
-
-      if (starred) {
-        where.starred = true;
-      }
-
-      if (labelId) {
-        where.labels = {
-          some: {
-            labelId,
-          },
-        };
-      }
 
       const [emails, total] = await Promise.all([
         prisma.email.findMany({
@@ -130,6 +118,14 @@ router.get(
   }
 );
 
+const attachmentSchema = z.object({
+  filename: z.string(),
+  mimeType: z.string(),
+  size: z.number(),
+  path: z.string().optional(),
+  url: z.string().optional(),
+});
+
 const sendEmailSchema = z.object({
   to: z.array(z.string().email()),
   cc: z.array(z.string().email()).optional(),
@@ -137,7 +133,7 @@ const sendEmailSchema = z.object({
   subject: z.string().min(1),
   body: z.string(),
   isDraft: z.boolean().optional(),
-  attachments: z.array(z.any()).optional(),
+  attachments: z.array(attachmentSchema).optional(),
 });
 
 /**
@@ -355,7 +351,7 @@ router.patch(
         return res.status(404).json({ error: 'Email not found' });
       }
 
-      const updateData: any = {};
+      const updateData: Prisma.EmailUpdateInput = {};
       if (typeof read === 'boolean') updateData.read = read;
       if (typeof starred === 'boolean') updateData.starred = starred;
       if (typeof important === 'boolean') updateData.important = important;

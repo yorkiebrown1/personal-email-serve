@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import type Mail from 'nodemailer/lib/mailer';
 import type { SentMessageInfo } from 'nodemailer';
 import prisma from '../config/database';
 import { decrypt } from '../utils/encryption';
@@ -12,7 +13,7 @@ interface SendEmailOptions {
   subject: string;
   html: string;
   text?: string;
-  attachments?: any[];
+  attachments?: Mail.Attachment[];
   inReplyTo?: string;
   references?: string;
 }

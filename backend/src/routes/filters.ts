@@ -6,20 +6,31 @@ import { logger } from '../utils/logger';
 
 const router = express.Router();
 
+const filterConditionSchema = z.object({
+  type: z.enum(['from', 'to', 'subject', 'body']),
+  matchType: z.enum(['contains', 'equals', 'startsWith', 'endsWith']),
+  value: z.string(),
+});
+
+const filterActionSchema = z.object({
+  type: z.enum(['archive', 'delete', 'markRead', 'addLabel']),
+  value: z.string().optional(),
+});
+
 const createFilterSchema = z.object({
   name: z.string().min(1),
   enabled: z.boolean().optional(),
-  conditions: z.array(z.any()),
+  conditions: z.array(filterConditionSchema),
   matchAll: z.boolean().optional(),
-  actions: z.array(z.any()),
+  actions: z.array(filterActionSchema),
 });
 
 const updateFilterSchema = z.object({
   name: z.string().min(1).optional(),
   enabled: z.boolean().optional(),
-  conditions: z.array(z.any()).optional(),
+  conditions: z.array(filterConditionSchema).optional(),
   matchAll: z.boolean().optional(),
-  actions: z.array(z.any()).optional(),
+  actions: z.array(filterActionSchema).optional(),
 });
 
 const toggleFilterSchema = z.object({

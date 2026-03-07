@@ -25,7 +25,7 @@ const storage = multer.diskStorage({
 });
 
 // File filter to validate uploads
-const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+const fileFilter = (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
   // Allow common file types
   const allowedMimes = [
     'image/jpeg',
