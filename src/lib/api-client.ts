@@ -17,6 +17,7 @@ export async function saveSettingsToBackend(settings: Pick<EmailSettings, 'custo
       throw new Error(`HTTP error! status: ${response.status}`)
     }
 
+    // Consume the response body to avoid resource leaks
     await response.json()
     return { success: true }
   } catch (error) {

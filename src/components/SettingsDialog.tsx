@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Label } from '@/components/ui/label'
@@ -143,15 +143,20 @@ export function SettingsDialog({
     setValidationErrors([])
   }
 
+  // Track previous username to only auto-fill SMTP/IMAP settings when it changes
+  const prevSmtpUsernameRef = useRef<string | undefined>(undefined)
+
   // Auto-detect and fill SMTP/IMAP host settings when the email username changes
   useEffect(() => {
-    if (settings.customDomain?.enabled && settings.customDomain?.smtp.username) {
-      const preset = detectDomainPreset(settings.customDomain.smtp.username)
-      
-      if (preset && (
-        !settings.customDomain.smtp.host || 
-        !settings.customDomain.imap.host
-      )) {
+    const username = settings.customDomain?.smtp.username
+    if (
+      settings.customDomain?.enabled &&
+      username &&
+      username !== prevSmtpUsernameRef.current
+    ) {
+      prevSmtpUsernameRef.current = username
+      const preset = detectDomainPreset(username)
+      if (preset && (!settings.customDomain.smtp.host || !settings.customDomain.imap.host)) {
         onSettingsChange({
           ...settings,
           customDomain: {
@@ -172,9 +177,7 @@ export function SettingsDialog({
         })
       }
     }
-  // Only run when the SMTP username changes to auto-detect domain presets
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.customDomain?.smtp.username])
+  }, [settings, onSettingsChange])
 
   const handleTestConnection = async (type: 'smtp' | 'imap' | 'both') => {
     if (!settings.customDomain) return
