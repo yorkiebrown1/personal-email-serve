@@ -23,6 +23,7 @@ model User {
   vacationReplies VacationReply[]
   scheduledEmails ScheduledEmail[]
   savedSearches   SavedSearch[]
+  passwordResetTokens PasswordResetToken[]
   
   @@map("users")
 }
@@ -236,4 +237,17 @@ model SavedSearch {
 
   @@index([userId])
   @@map("saved_searches")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }

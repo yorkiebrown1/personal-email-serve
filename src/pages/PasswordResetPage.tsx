@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Mail, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
+import { apiClient } from '@/api/client';
 
 interface PasswordResetPageProps {
   onSwitchToLogin: () => void;
@@ -21,10 +22,7 @@ export function PasswordResetPage({ onSwitchToLogin }: PasswordResetPageProps) {
     setLoading(true);
 
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      
-      // In a real app, you would call: await apiClient.requestPasswordReset(email);
+      await apiClient.requestPasswordReset(email);
       setSuccess(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to send reset email. Please try again.');
