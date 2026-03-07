@@ -80,7 +80,7 @@ export function applyAICategorization(
   smartLabels: SmartLabelConfig[],
   allLabels: Label[]
 ): Email {
-  let updatedEmail = {
+  const updatedEmail = {
     ...email,
     aiCategory: categorization.category,
     aiConfidence: categorization.confidence
