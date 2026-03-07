@@ -83,9 +83,14 @@ export function useSendEmail() {
       isDraft?: boolean;
       inReplyTo?: string;
       references?: string;
+      attachments?: Array<{ filename: string; mimeType: string; size: number; path?: string; url?: string }>;
     }) => apiClient.sendEmail(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['emails'] })
+    },
+    onError: (error: Error) => {
+      // eslint-disable-next-line no-console
+      console.error('Send email failed:', error.message)
     },
   })
 }

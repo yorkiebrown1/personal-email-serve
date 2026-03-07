@@ -30,8 +30,11 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/package.json ./
 
-# Create uploads directory
-RUN mkdir -p uploads logs
+# Create uploads/logs directories and assign ownership to the built-in non-root 'node' user
+RUN mkdir -p uploads logs && chown -R node:node /app
+
+# Run as non-root for container security
+USER node
 
 # Set environment
 ENV NODE_ENV=production

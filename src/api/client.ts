@@ -497,8 +497,9 @@ class ApiClient {
     isDraft?: boolean;
     inReplyTo?: string;
     references?: string;
-  }): Promise<Email> {
-    return this.request<Email>('/emails', {
+    attachments?: Array<{ filename: string; mimeType: string; size: number; path?: string; url?: string }>;
+  }): Promise<Email | { status: 'queued'; jobId: string | number }> {
+    return this.request<Email | { status: 'queued'; jobId: string | number }>('/emails', {
       method: 'POST',
       body: JSON.stringify(data),
     });

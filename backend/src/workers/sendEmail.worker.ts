@@ -14,6 +14,8 @@ interface EmailData {
   subject: string;
   html: string;
   attachments?: Mail.Attachment[];
+  inReplyTo?: string;
+  references?: string;
 }
 
 interface SendEmailJob {
@@ -52,6 +54,8 @@ sendEmailQueue.process(async (job) => {
       subject: emailData.subject,
       html: emailData.html,
       attachments: emailData.attachments,
+      inReplyTo: emailData.inReplyTo,
+      references: emailData.references,
     });
 
     logger.info(`Email sent for user ${userId}`, { messageId: info.messageId });

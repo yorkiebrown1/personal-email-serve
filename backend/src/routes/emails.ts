@@ -1,13 +1,12 @@
-import express, { Request, Response } from 'express';
+import express, { Response } from 'express';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
-import nodemailer from 'nodemailer';
 import { v4 as uuidv4 } from 'uuid';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { ThreadingService } from '../services/ThreadingService';
 import prisma from '../config/database';
-import { decrypt } from '../utils/encryption';
 import { logger } from '../utils/logger';
+import { scheduleEmail } from '../workers/sendEmail.worker';
 
 const router = express.Router();
 
@@ -134,6 +133,8 @@ const sendEmailSchema = z.object({
   body: z.string(),
   isDraft: z.boolean().optional(),
   attachments: z.array(attachmentSchema).optional(),
+  inReplyTo: z.string().optional(),
+  references: z.string().optional(),
 });
 
 /**
@@ -152,7 +153,8 @@ router.post(
         return res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
       }
 
-      const { to, cc, bcc, subject, body, isDraft, attachments } = parsed.data;
+      const { to, cc, bcc, subject, body, isDraft, attachments, inReplyTo, references } =
+        parsed.data;
 
       if (isDraft) {
         const email = await prisma.email.create({
@@ -174,57 +176,27 @@ router.post(
         return res.status(201).json(email);
       }
 
-      // Get user's active mail account to send via
-      const mailAccount = await prisma.mailAccount.findFirst({
-        where: { userId, enabled: true },
-      });
+      // Map stored attachment paths to nodemailer format; skip attachments without a path
+      const mailAttachments = (attachments ?? [])
+        .filter((a) => Boolean(a.path))
+        .map((a) => ({ filename: a.filename, contentType: a.mimeType, path: a.path! }));
 
-      if (!mailAccount) {
-        return res.status(400).json({ error: 'No active mail account configured' });
-      }
-
-      const secure = mailAccount.smtpEncryption === 'ssl' || mailAccount.smtpEncryption === 'tls';
-
-      const transporter = nodemailer.createTransport({
-        host: mailAccount.smtpHost,
-        port: mailAccount.smtpPort,
-        secure,
-        auth: {
-          user: mailAccount.smtpUsername,
-          pass: decrypt(mailAccount.smtpPasswordEnc),
-        },
-      });
-
-      const messageId = uuidv4();
-
-      await transporter.sendMail({
-        messageId,
-        from: mailAccount.smtpUsername,
-        to: to.join(', '),
-        cc: cc?.join(', '),
-        bcc: bcc?.join(', '),
-        subject,
-        html: body,
-      });
-
-      const email = await prisma.email.create({
-        data: {
-          userId,
-          messageId,
-          from: { name: mailAccount.displayName ?? '', email: mailAccount.smtpUsername },
+      const job = await scheduleEmail(
+        userId,
+        {
           to,
-          cc: cc ?? [],
-          bcc: bcc ?? [],
+          cc,
+          bcc,
           subject,
-          body,
-          snippet: body.substring(0, 200),
-          timestamp: new Date(),
-          folder: 'sent',
-          attachments: attachments ?? [],
+          html: body,
+          attachments: mailAttachments,
+          inReplyTo,
+          references,
         },
-      });
+        0, // delay 0 = send immediately; wire to user undoSendDelay setting in a future phase
+      );
 
-      res.status(201).json(email);
+      res.status(202).json({ status: 'queued', jobId: job.id });
     } catch (error) {
       logger.error('Send email error:', error);
       res.status(500).json({ error: 'Failed to send email' });
