@@ -175,6 +175,19 @@ export interface ApiError {
   details?: unknown;
 }
 
+interface EmailsListResponse {
+  emails: Email[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+interface ThreadsListResponse {
+  threads: Thread[];
+  total: number;
+  page: number;
+}
+
 export interface SendEmailData {
   to: string[];
   cc?: string[];
@@ -306,7 +319,7 @@ class ApiClient {
         await this.refreshAccessToken();
         // Retry the request with new token
         return this.request<T>(endpoint, options, false);
-      } catch (error) {
+      } catch (_error) {
         // Refresh failed, clear tokens and throw
         this.clearTokens();
         throw new Error('Authentication failed. Please log in again.');
@@ -359,7 +372,7 @@ class ApiClient {
       try {
         await this.refreshAccessToken();
         return this.uploadRequest<T>(endpoint, formData, false);
-      } catch (error) {
+      } catch (_error) {
         this.clearTokens();
         throw new Error('Authentication failed. Please log in again.');
       }
@@ -456,7 +469,7 @@ class ApiClient {
     if (params?.starred) query.append('starred', 'true');
     if (params?.labelId) query.append('labelId', params.labelId.toString());
 
-    const response = await this.request<any>(`/emails?${query}`);
+    const response = await this.request<EmailsListResponse>(`/emails?${query}`);
     return {
       data: response.emails,
       total: response.total,
@@ -520,7 +533,7 @@ class ApiClient {
     if (params?.page) query.append('page', params.page.toString());
     if (params?.limit) query.append('limit', params.limit.toString());
 
-    const response = await this.request<any>(`/emails/threads?${query}`);
+    const response = await this.request<ThreadsListResponse>(`/emails/threads?${query}`);
     return {
       data: response.threads,
       total: response.total,

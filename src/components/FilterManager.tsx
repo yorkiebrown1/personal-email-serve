@@ -13,7 +13,6 @@ import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Badge } from '@/components/ui/badge'
 import { Plus, Trash, Funnel, X, Check } from '@phosphor-icons/react'
 import { EmailFilter, FilterCondition, FilterAction, Label as EmailLabel } from '@/lib/types'
 import { toast } from 'sonner'
@@ -174,7 +173,7 @@ function FilterEditor({ filter, labels, onSave, onCancel, onDelete }: FilterEdit
   const [name, setName] = useState(filter?.name || '')
   const [enabled, setEnabled] = useState(filter?.enabled ?? true)
   const [matchAll, setMatchAll] = useState(filter?.matchAll ?? true)
-  const [priority, setPriority] = useState(filter?.priority ?? 0)
+  const [priority, _setPriority] = useState(filter?.priority ?? 0)
   const [conditions, setConditions] = useState<FilterCondition[]>(
     filter?.conditions || [
       {
@@ -287,7 +286,7 @@ function FilterEditor({ filter, labels, onSave, onCancel, onDelete }: FilterEdit
           </div>
 
           <div className="space-y-3">
-            {conditions.map((condition, index) => (
+            {conditions.map((condition, _index) => (
               <div key={condition.id} className="flex gap-2 items-start">
                 <div className="flex-1 space-y-2">
                   <div className="flex gap-2">

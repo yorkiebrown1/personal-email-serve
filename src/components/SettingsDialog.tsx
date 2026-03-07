@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Label } from '@/components/ui/label'
@@ -23,8 +23,7 @@ import { ImportExportManager } from '@/components/ImportExportManager'
 import { SecuritySettings } from '@/components/SecuritySettings'
 import { 
   validateCustomDomainSettings, 
-  detectDomainPreset, 
-  getDomainFromEmail,
+  detectDomainPreset,
   testConnection,
   type ValidationError 
 } from '@/lib/domain-validation'
@@ -132,7 +131,7 @@ export function SettingsDialog({
       toast.success('Account Updated', {
         description: 'Your account settings have been updated successfully.'
       })
-    } catch (error) {
+    } catch (_error) {
       toast.error('Update Failed', {
         description: 'Failed to update account settings.'
       })
@@ -144,16 +143,22 @@ export function SettingsDialog({
     setValidationErrors([])
   }
 
+  // Track previous username to only auto-fill SMTP/IMAP settings when it changes
+  const prevSmtpUsernameRef = useRef<string | undefined>(undefined)
+
+  // Auto-detect and fill SMTP/IMAP host settings when the email username changes
   useEffect(() => {
-    if (settings.customDomain?.enabled && settings.customDomain?.smtp.username) {
-      const domain = getDomainFromEmail(settings.customDomain.smtp.username)
-      const preset = detectDomainPreset(settings.customDomain.smtp.username)
-      
-      if (preset && (
-        !settings.customDomain.smtp.host || 
-        !settings.customDomain.imap.host
-      )) {
-        updateSettings({
+    const username = settings.customDomain?.smtp.username
+    if (
+      settings.customDomain?.enabled &&
+      username &&
+      username !== prevSmtpUsernameRef.current
+    ) {
+      prevSmtpUsernameRef.current = username
+      const preset = detectDomainPreset(username)
+      if (preset && (!settings.customDomain.smtp.host || !settings.customDomain.imap.host)) {
+        onSettingsChange({
+          ...settings,
           customDomain: {
             ...settings.customDomain,
             smtp: {
@@ -172,7 +177,7 @@ export function SettingsDialog({
         })
       }
     }
-  }, [settings.customDomain?.smtp.username])
+  }, [settings, onSettingsChange])
 
   const handleTestConnection = async (type: 'smtp' | 'imap' | 'both') => {
     if (!settings.customDomain) return
@@ -180,7 +185,7 @@ export function SettingsDialog({
     setIsTesting(type)
     setTestResults({})
 
-    const tests: Array<{ type: 'smtp' | 'imap'; config: any }> = []
+    const tests: Array<{ type: 'smtp' | 'imap'; config: { host: string; port: number; username: string; password: string; encryption: string; authMethod?: string; apiKey?: string } }> = []
     
     if (type === 'smtp' || type === 'both') {
       tests.push({
@@ -196,7 +201,7 @@ export function SettingsDialog({
       })
     }
 
-    const results: any = {}
+    const results: Record<string, { success: boolean; message: string; details?: string }> = {}
 
     for (const test of tests) {
       const result = await testConnection(test.type, test.config)

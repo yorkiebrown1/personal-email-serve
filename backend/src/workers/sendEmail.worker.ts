@@ -1,5 +1,6 @@
 import Queue from 'bull';
 import nodemailer from 'nodemailer';
+import type Mail from 'nodemailer/lib/mailer';
 import prisma from '../config/database';
 import { decrypt } from '../utils/encryption';
 import { logger } from '../utils/logger';
@@ -12,7 +13,7 @@ interface EmailData {
   bcc?: string[];
   subject: string;
   html: string;
-  attachments?: any[];
+  attachments?: Mail.Attachment[];
 }
 
 interface SendEmailJob {

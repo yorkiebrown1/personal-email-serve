@@ -7,7 +7,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { QrCode, Key, Copy, Check, AlertCircle, ShieldCheck, X } from 'lucide-react';
+import { QrCode, Key, Copy, Check, AlertCircle, ShieldCheck } from 'lucide-react';
 import { generateTOTPSecret, generateTOTPUrl, generateBackupCodes, verifyTOTP } from '@/lib/totp';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
@@ -53,7 +53,7 @@ export function TwoFactorSetupDialog({ open, onClose }: TwoFactorSetupDialogProp
         setTimeout(() => setCopiedBackupCodes(false), 2000);
       }
       toast.success('Copied to clipboard');
-    } catch (err) {
+    } catch (_err) {
       toast.error('Failed to copy to clipboard');
     }
   };
@@ -72,7 +72,7 @@ export function TwoFactorSetupDialog({ open, onClose }: TwoFactorSetupDialogProp
       }
 
       setStep('backup');
-    } catch (err) {
+    } catch (_err) {
       setError('Verification failed. Please try again.');
     } finally {
       setLoading(false);
@@ -85,7 +85,7 @@ export function TwoFactorSetupDialog({ open, onClose }: TwoFactorSetupDialogProp
       await enable2FA(secret, backupCodes);
       setStep('complete');
       toast.success('Two-factor authentication enabled successfully');
-    } catch (err) {
+    } catch (_err) {
       toast.error('Failed to enable 2FA. Please try again.');
     } finally {
       setLoading(false);

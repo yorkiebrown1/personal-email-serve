@@ -9,6 +9,7 @@ import type {
   FilterAction,
   SendEmailData,
 } from '@/api/client'
+import type { FilterConditionType, FilterMatchType, FilterAction as LocalFilterAction } from '@/lib/types'
 
 // ============================================================================
 // Query Keys
@@ -315,13 +316,13 @@ export function adaptApiFilter(apiFilter: ApiFilter): EmailFilter {
     enabled: apiFilter.enabled,
     conditions: apiFilter.conditions.map((c, idx) => ({
       id: `condition-${apiFilter.id}-${idx}`,
-      type: c.type as any,
-      matchType: c.matchType as any,
+      type: c.type as FilterConditionType,
+      matchType: c.matchType as FilterMatchType,
       value: c.value,
     })),
     matchAll: apiFilter.matchAll,
     actions: apiFilter.actions.map((a) => ({
-      type: a.type as any,
+      type: a.type as LocalFilterAction['type'],
       value: a.value,
     })),
     priority: 0,

@@ -1,4 +1,6 @@
-export async function saveSettingsToBackend(settings: any): Promise<{ success: boolean; error?: string }> {
+import type { EmailSettings } from '@/lib/types'
+
+export async function saveSettingsToBackend(settings: Pick<EmailSettings, 'customDomain'>): Promise<{ success: boolean; error?: string }> {
   try {
     const response = await fetch('/api/settings', {
       method: 'POST',
@@ -15,7 +17,8 @@ export async function saveSettingsToBackend(settings: any): Promise<{ success: b
       throw new Error(`HTTP error! status: ${response.status}`)
     }
 
-    const data = await response.json()
+    // Consume the response body to avoid resource leaks
+    await response.json()
     return { success: true }
   } catch (error) {
     console.error('Failed to save settings to backend:', error)
