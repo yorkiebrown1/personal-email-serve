@@ -34,8 +34,8 @@ jobs:
       - name: Install Frontend Dependencies
         run: npm ci
 
-      - name: Lint Frontend (will fail until ESLint config is added)
-        run: npm run lint || echo "⚠️ Lint failed - this is expected until you add ESLint v9 config"
+      - name: Lint Frontend
+        run: npm run lint
 
       - name: Type Check
         run: npx tsc --noEmit
@@ -44,7 +44,7 @@ jobs:
         run: npm run build
 
       - name: Frontend Security Audit
-        run: npm audit --audit-level=moderate || echo "⚠️ Vulnerabilities found (5 in frontend) - fix with npm audit fix"
+        run: npm audit --audit-level=moderate
 
       # ── Backend ─────────────────────────────────────────────────────
       - name: Install Backend Dependencies
@@ -60,7 +60,7 @@ jobs:
         run: cd backend && npm run build
 
       - name: Backend Security Audit
-        run: cd backend && npm audit --audit-level=moderate || echo "⚠️ Vulnerabilities found (5 in backend) - fix with npm audit fix"
+        run: cd backend && npm audit --audit-level=moderate || echo "⚠️ Backend vulnerabilities found in transitive deps (tar via bcrypt) - fix requires upstream update"
 
   # ── Docker Build Test (catches missing public/ directory) ───────────────
   docker-test:

@@ -53,7 +53,7 @@ export function emailMatchesFilter(email: Email, filter: EmailFilter): boolean {
 }
 
 export function applyFilterActions(email: Email, actions: FilterAction[]): Email {
-  let modifiedEmail = { ...email }
+  const modifiedEmail = { ...email }
   
   for (const action of actions) {
     switch (action.type) {
