@@ -6,38 +6,23 @@ To: ${email.to.join(', ')}
 Subject: ${email.subject}
 Body: ${email.body.replace(/<[^>]*>/g, '').substring(0, 1000)}`
 
-  const promptText = `You are an email categorization assistant. Analyze this email and provide a categorization.
-
-Email to analyze:
-${emailContent}
-
-Analyze the email and categorize it into ONE of these categories:
-- Work: Professional emails, business communication, projects, meetings
-- Personal: Personal correspondence, friends, family
-- Finance: Banking, bills, transactions, invoices, receipts
-- Shopping: E-commerce, orders, shipping notifications, product updates
-- Travel: Booking confirmations, itineraries, travel updates
-- Social: Social media notifications, community updates
-- Newsletters: Marketing emails, newsletters, promotions
-- Updates: System notifications, account updates, security alerts
-- Other: Anything that doesn't fit the above categories
-
-Also suggest up to 3 specific labels that would help organize this email better (e.g., "urgent", "receipts", "flight-info", "team-update").
-
-Provide confidence score (0-100) for your categorization and a brief reason.
-
-Return ONLY valid JSON in this exact format:
-{
-  "category": "category_name",
-  "confidence": 85,
-  "suggestedLabels": ["label1", "label2"],
-  "reasoning": "Brief explanation"
-}`
-
   try {
-    const response = await window.spark.llm(promptText, 'gpt-4o-mini', true)
-    const result = JSON.parse(response)
-    
+    const token = localStorage.getItem('token')
+    const res = await fetch('/api/emails/categorize', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ emailContent }),
+    })
+
+    if (!res.ok) {
+      throw new Error(`Categorization request failed: ${res.status}`)
+    }
+
+    const result = await res.json()
+
     return {
       category: result.category || 'Other',
       confidence: result.confidence || 50,
