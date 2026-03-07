@@ -1,23 +1,86 @@
-# ✨ Welcome to Your Spark Template!
-You've just launched your brand-new Spark Template Codespace — everything’s fired up and ready for you to explore, build, and create with Spark!
+# MailForge
 
-This template is your blank canvas. It comes with a minimal setup to help you get started quickly with Spark development.
+A self-hosted, full-featured email client built with React and Node.js. Manage multiple email accounts, compose and receive mail via SMTP/IMAP, and enjoy AI-powered categorisation — all in a clean, responsive UI.
 
-🚀 What's Inside?
-- A clean, minimal Spark environment
-- Pre-configured for local development
-- Ready to scale with your ideas
-  
-🧠 What Can You Do?
+## Tech Stack
 
-Right now, this is just a starting point — the perfect place to begin building and testing your Spark applications.
+| Layer | Technology |
+|-------|-----------|
+| Frontend | React 19, TypeScript, TailwindCSS v4, Radix UI, TanStack Query |
+| Backend | Node.js, Express, Prisma ORM |
+| Database | PostgreSQL 16 |
+| Cache / Queue | Redis 7, BullMQ |
+| Reverse Proxy | Nginx (dev) · Caddy (production, TLS) |
+| Container | Docker / Docker Compose |
 
-🧹 Just Exploring?
-No problem! If you were just checking things out and don’t need to keep this code:
+## Quick Start
 
-- Simply delete your Spark.
-- Everything will be cleaned up — no traces left behind.
+### Development
 
-📄 License For Spark Template Resources 
+```bash
+# 1. Install frontend dependencies
+npm install
 
-The Spark Template files and resources from GitHub are licensed under the terms of the MIT license, Copyright GitHub, Inc.
+# 2. Copy environment template and fill in your values
+cp .env.example .env
+
+# 3. Start backing services (PostgreSQL + Redis)
+docker compose up postgres redis -d
+
+# 4. Start the backend
+cd backend && npm install && npm run dev
+
+# 5. Start the frontend dev server (in a separate terminal)
+npm run dev
+```
+
+The Vite dev server proxies `/api/*` requests to the backend on `localhost:3000`.
+
+### Docker (all-in-one)
+
+```bash
+cp .env.example .env        # edit values
+docker compose up --build
+```
+
+Exposes the app on `http://localhost:80`.
+
+### Production (TLS via Caddy)
+
+```bash
+cp .env.example .env
+# Set DOMAIN, JWT_SECRET, ENCRYPTION_KEY, POSTGRES_PASSWORD in .env
+docker compose -f docker-compose.prod.yml up --build -d
+```
+
+Caddy automatically obtains a Let's Encrypt certificate for `$DOMAIN` and serves the app over HTTPS.
+
+## Environment Variables
+
+See [`.env.example`](.env.example) for the full reference. Key variables:
+
+| Variable | Description |
+|----------|-------------|
+| `POSTGRES_PASSWORD` | PostgreSQL password |
+| `REDIS_PASSWORD` | Redis password (leave empty to disable auth) |
+| `JWT_SECRET` | 64-char hex string for signing JWTs |
+| `ENCRYPTION_KEY` | 32-byte hex string for encrypting SMTP/IMAP credentials |
+| `FRONTEND_URL` | Publicly accessible app URL (used for CORS) |
+| `DOMAIN` | Domain name for Caddy TLS (prod only) |
+| `OPENAI_API_KEY` | Optional — enables AI email categorisation |
+
+## Architecture
+
+```
+Browser
+  └─▶ Caddy (TLS termination, :443)
+        ├─▶ /api/*  ──▶ Backend (Express :3000)
+        │                  ├─▶ PostgreSQL  (accounts, emails, labels)
+        │                  ├─▶ Redis       (session cache, job queue)
+        │                  └─▶ BullMQ workers (SMTP send, IMAP sync)
+        └─▶ /*      ──▶ Frontend (Nginx static files)
+```
+
+## License
+
+MIT
