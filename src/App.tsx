@@ -22,6 +22,7 @@ import {
   useSettings,
   useUpdateEmail,
   useBulkUpdateEmails,
+  useSendEmail,
   useCreateLabel,
   useDeleteLabel,
   useCreateFilter,
@@ -75,6 +76,7 @@ function App() {
   // Mutations
   const updateEmailMutation = useUpdateEmail()
   const bulkUpdateEmailsMutation = useBulkUpdateEmails()
+  const sendEmailMutation = useSendEmail()
   const createLabelMutation = useCreateLabel()
   const deleteLabelMutation = useDeleteLabel()
   const createFilterMutation = useCreateFilter()
@@ -163,15 +165,14 @@ function App() {
     queryClient.invalidateQueries({ queryKey: queryKeys.emails() })
   }
 
-  const handleSendEmail = (_emailData: {
+  const handleSendEmail = (emailData: {
     to: string[]
     cc: string[]
     bcc: string[]
     subject: string
     body: string
   }) => {
-    // TODO: Implement send email via backend API when a send/create endpoint is available
-    queryClient.invalidateQueries({ queryKey: queryKeys.emails() })
+    sendEmailMutation.mutate(emailData)
   }
 
   const handleCreateLabel = (name: string, color: string) => {

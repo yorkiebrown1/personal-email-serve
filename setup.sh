@@ -56,11 +56,57 @@ if [ ! -f "package.json" ]; then
     exit 1
 fi
 
-# Create .env from .env.example if it doesn't exist
+# Create .env file with secure generated secrets if it doesn't exist
 if [ ! -f ".env" ]; then
-    echo -e "${YELLOW}📝 Creating .env from .env.example...${NC}"
-    cp .env.example .env
-    echo -e "${GREEN}✅ .env created (review and update values as needed)${NC}"
+    if [ -f ".env.example" ]; then
+        echo -e "${YELLOW}📝 Creating .env from .env.example...${NC}"
+        cp .env.example .env
+    else
+        echo -e "${YELLOW}🔐 Generating secure environment variables...${NC}"
+
+        # Generate secure random keys
+        ENCRYPTION_KEY=$(openssl rand -hex 32)
+        JWT_SECRET=$(openssl rand -hex 64)
+        DB_PASSWORD=$(openssl rand -hex 16)
+        REDIS_PASSWORD=$(openssl rand -hex 16)
+
+        cat > .env << EOF
+# MailForge Environment Configuration
+# Generated on $(date)
+
+NODE_ENV=development
+
+# Database
+DATABASE_URL=postgresql://mailforge:${DB_PASSWORD}@localhost:5432/mailforge_db
+DB_PASSWORD=${DB_PASSWORD}
+
+# Redis
+REDIS_URL=redis://:${REDIS_PASSWORD}@localhost:6379
+REDIS_PASSWORD=${REDIS_PASSWORD}
+
+# Security
+JWT_SECRET=${JWT_SECRET}
+ENCRYPTION_KEY=${ENCRYPTION_KEY}
+
+# OpenAI (for AI features)
+# Get your API key from https://platform.openai.com/api-keys
+OPENAI_API_KEY=
+
+# Domain
+FRONTEND_URL=http://localhost:5173
+BACKEND_URL=http://localhost:3000
+
+# SMTP/IMAP Sync
+SYNC_INTERVAL=30000
+EOF
+    fi
+
+    echo -e "${GREEN}✅ .env file created${NC}"
+    echo ""
+    echo -e "${YELLOW}⚠️  IMPORTANT: Please review .env and update:${NC}"
+    echo "   1. Your domain names (FRONTEND_URL, BACKEND_URL) for production"
+    echo "   2. OpenAI API key (OPENAI_API_KEY)"
+    echo ""
 else
     echo -e "${GREEN}✅ .env file already exists${NC}"
 fi

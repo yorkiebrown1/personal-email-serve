@@ -1,11 +1,10 @@
 import express, { Request, Response } from 'express';
 import { z } from 'zod';
-import nodemailer from 'nodemailer';
 import { v4 as uuidv4 } from 'uuid';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { ThreadingService } from '../services/ThreadingService';
+import { sendEmail as smtpSendEmail } from '../services/SMTPService';
 import prisma from '../config/database';
-import { decrypt } from '../utils/encryption';
 import { logger } from '../utils/logger';
 
 const router = express.Router();
@@ -187,29 +186,16 @@ router.post(
         return res.status(400).json({ error: 'No active mail account configured' });
       }
 
-      const secure = mailAccount.smtpEncryption === 'ssl' || mailAccount.smtpEncryption === 'tls';
-
-      const transporter = nodemailer.createTransport({
-        host: mailAccount.smtpHost,
-        port: mailAccount.smtpPort,
-        secure,
-        auth: {
-          user: mailAccount.smtpUsername,
-          pass: decrypt(mailAccount.smtpPasswordEnc),
-        },
-      });
-
-      const messageId = uuidv4();
-
-      await transporter.sendMail({
-        messageId,
-        from: mailAccount.smtpUsername,
-        to: to.join(', '),
-        cc: cc?.join(', '),
-        bcc: bcc?.join(', '),
+      const info = await smtpSendEmail({
+        userId,
+        to,
+        cc,
+        bcc,
         subject,
         html: body,
       });
+
+      const messageId = info.messageId || uuidv4();
 
       const email = await prisma.email.create({
         data: {
