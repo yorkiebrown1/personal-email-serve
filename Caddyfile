@@ -1,0 +1,22 @@
+{$DOMAIN:mail.yourdomain.com} {
+    # Automatic HTTPS via Let's Encrypt (Caddy handles it natively)
+
+    # Security headers
+    header {
+        X-Frame-Options "SAMEORIGIN"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        -Server
+    }
+
+    # Reverse proxy API requests to backend
+    handle /api/* {
+        reverse_proxy backend:3000
+    }
+
+    # Serve the frontend container for all other requests
+    handle {
+        reverse_proxy frontend:80
+    }
+}
