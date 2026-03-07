@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -23,11 +23,7 @@ export function SecuritySettings() {
   const [disableLoading, setDisableLoading] = useState(false);
   const [disableError, setDisableError] = useState('');
 
-  useEffect(() => {
-    loadSecurityStatus();
-  }, [setupDialogOpen, disableDialogOpen]);
-
-  const loadSecurityStatus = async () => {
+  const loadSecurityStatus = useCallback(async () => {
     const status = await get2FAStatus();
     if (status) {
       setTwoFactorEnabled(status.enabled);
@@ -37,7 +33,11 @@ export function SecuritySettings() {
       const usedCodes = status.usedBackupCodes?.length || 0;
       setBackupCodesCount(totalCodes - usedCodes);
     }
-  };
+  }, [get2FAStatus]);
+
+  useEffect(() => {
+    loadSecurityStatus();
+  }, [loadSecurityStatus, setupDialogOpen, disableDialogOpen]);
 
   const handleDisable2FA = async () => {
     setDisableError('');

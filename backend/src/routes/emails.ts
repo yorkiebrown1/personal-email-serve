@@ -1,6 +1,7 @@
-import express, { Request, Response } from 'express';
+import express, { Response } from 'express';
 import { z } from 'zod';
 import { v4 as uuidv4 } from 'uuid';
+import { Prisma } from '@prisma/client';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { ThreadingService } from '../services/ThreadingService';
 import { sendEmail as smtpSendEmail } from '../services/SMTPService';
@@ -120,7 +121,7 @@ router.get(
 
       const skip = (page - 1) * limit;
 
-      const where: any = {
+      const where: Prisma.EmailWhereInput = {
         userId,
         folder,
       };
@@ -382,7 +383,7 @@ router.patch(
         return res.status(404).json({ error: 'Email not found' });
       }
 
-      const updateData: any = {};
+      const updateData: Prisma.EmailUpdateInput = {};
       if (typeof read === 'boolean') updateData.read = read;
       if (typeof starred === 'boolean') updateData.starred = starred;
       if (typeof important === 'boolean') updateData.important = important;

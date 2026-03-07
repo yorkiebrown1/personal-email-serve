@@ -8,7 +8,7 @@ interface EmailWithThread {
   inReplyTo: string | null;
   references: string | null;
   subject: string;
-  from: any;
+  from: { name?: string; email: string } | null;
   timestamp: Date;
   read: boolean;
   starred: boolean;

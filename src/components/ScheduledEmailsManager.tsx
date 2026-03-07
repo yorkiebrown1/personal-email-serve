@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -9,7 +8,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
-import { Clock, Trash, PencilSimple, PaperPlaneTilt, X } from '@phosphor-icons/react'
+import { Clock, PencilSimple, PaperPlaneTilt, X } from '@phosphor-icons/react'
 import { ScheduledEmail } from '@/lib/types'
 import { format } from 'date-fns'
 import { toast } from 'sonner'

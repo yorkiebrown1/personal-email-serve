@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -28,7 +28,7 @@ export function SyncManager({ settings, onSyncComplete }: SyncManagerProps) {
     totalEmails: 0,
     syncedEmails: 0
   })
-  const [isManualSync, setIsManualSync] = useState(false)
+  const [_isManualSync, setIsManualSync] = useState(false)
 
   const handleSync = async () => {
     setIsManualSync(true)

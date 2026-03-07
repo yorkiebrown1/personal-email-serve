@@ -141,7 +141,7 @@ export async function testImapConnection(
     }
   }
 
-  const recommendedEnc = getRecommendedEncryption(settings.imap.port, 'imap')
+  const _recommendedEnc = getRecommendedEncryption(settings.imap.port, 'imap')
   let warning = ''
   if (!encryptionMatches && settings.imap.port === 993) {
     warning = ` (Note: Port 993 typically uses SSL)`

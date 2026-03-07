@@ -2,6 +2,7 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs/promises';
 import { v4 as uuidv4 } from 'uuid';
+import type { Request } from 'express';
 import prisma from '../config/database';
 import { logger } from '../utils/logger';
 
@@ -25,7 +26,7 @@ const storage = multer.diskStorage({
 });
 
 // File filter to validate uploads
-const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+const fileFilter = (req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
   // Allow common file types
   const allowedMimes = [
     'image/jpeg',
