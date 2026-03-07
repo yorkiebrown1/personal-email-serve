@@ -1,10 +1,13 @@
 import Queue from 'bull';
 import { ImapFlow } from 'imapflow';
+import { simpleParser } from 'mailparser';
 import prisma from '../config/database';
 import { decrypt } from '../utils/encryption';
 import { logger } from '../utils/logger';
 
 const syncQueue = new Queue('email-sync', process.env.REDIS_URL!);
+
+const EMAIL_SNIPPET_MAX_LENGTH = 200;
 
 interface SyncJob {
   userId: number;
@@ -46,7 +49,7 @@ syncQueue.process(async (job) => {
     try {
       for await (const msg of client.fetch(
         { since },
-        { envelope: true, flags: true }
+        { envelope: true, flags: true, source: true }
       )) {
         const messageId = msg.envelope?.messageId;
         if (!messageId) continue;
@@ -65,6 +68,22 @@ syncQueue.process(async (job) => {
 
         const isRead = msg.flags?.has('\\Seen') ?? false;
 
+        // Parse the raw email source for body content and attachments
+        let body = '';
+        let snippet = '';
+        let hasAttachments = false;
+        if (msg.source) {
+          try {
+            const parsed = await simpleParser(msg.source);
+            body = parsed.html || parsed.textAsHtml || parsed.text || '';
+            const plainText = parsed.text || '';
+            snippet = plainText.slice(0, EMAIL_SNIPPET_MAX_LENGTH).replace(/\s+/g, ' ').trim();
+            hasAttachments = (parsed.attachments ?? []).length > 0;
+          } catch (parseErr) {
+            logger.warn(`Failed to parse email source for ${messageId}:`, parseErr);
+          }
+        }
+
         await prisma.email.create({
           data: {
             userId,
@@ -76,12 +95,12 @@ syncQueue.process(async (job) => {
             to: toAddrs,
             cc: ccAddrs.length > 0 ? ccAddrs : undefined,
             subject: msg.envelope?.subject ?? '(no subject)',
-            body: '',
-            snippet: '',
+            body,
+            snippet,
             timestamp: msg.envelope?.date ?? new Date(),
             read: isRead,
             folder: 'inbox',
-            hasAttachments: false,
+            hasAttachments,
           },
         });
 

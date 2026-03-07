@@ -14,8 +14,6 @@ import emailsRouter from './routes/emails';
 import labelsRouter from './routes/labels';
 import filtersRouter from './routes/filters';
 import settingsRouter from './routes/settings';
-// authRouter is expected from another in-flight PR
-
 // Load environment variables
 dotenv.config();
 

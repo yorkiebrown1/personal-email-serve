@@ -3,7 +3,7 @@
  * Complete TypeScript client with types, token refresh, and error handling
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 // ============================================================================
 // Types
@@ -400,6 +400,20 @@ class ApiClient {
     }
   }
 
+  async requestPasswordReset(email: string): Promise<{ success: boolean; message: string }> {
+    return this.request('/auth/request-password-reset', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  }
+
+  async resetPassword(token: string, password: string): Promise<{ success: boolean; message: string }> {
+    return this.request('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, password }),
+    });
+  }
+
   getStoredUser(): User | null {
     if (typeof window === 'undefined') return null;
     const stored = localStorage.getItem('auth_user');
@@ -471,6 +485,22 @@ class ApiClient {
     return this.request('/emails/bulk', {
       method: 'POST',
       body: JSON.stringify({ emailIds, action, value }),
+    });
+  }
+
+  async sendEmail(data: {
+    to: string[];
+    cc?: string[];
+    bcc?: string[];
+    subject: string;
+    body: string;
+    isDraft?: boolean;
+    inReplyTo?: string;
+    references?: string;
+  }): Promise<Email> {
+    return this.request<Email>('/emails', {
+      method: 'POST',
+      body: JSON.stringify(data),
     });
   }
 
