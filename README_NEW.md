@@ -94,6 +94,49 @@ chmod +x setup.sh
 
 ---
 
+## ⚙️ Environment Setup
+
+Two separate `.env` files are required — one for the frontend (Vite), one for the backend (Node.js).
+
+### Frontend (`/.env.local`)
+
+Copy from the root example and set the backend URL:
+
+```bash
+cp .env.example .env.local
+```
+
+| Variable | Description | Default |
+|---|---|---|
+| `VITE_API_URL` | Full URL of the backend API | `http://localhost:3000/api` |
+
+> Vite only exposes variables prefixed with `VITE_` to the browser bundle. This is the only variable the frontend needs.
+
+### Backend (`/backend/.env`)
+
+Copy from the backend example and fill in every value:
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+| Variable | Required | Description |
+|---|---|---|
+| `DATABASE_URL` | Yes | PostgreSQL connection string |
+| `REDIS_URL` | Yes | Redis connection string |
+| `JWT_SECRET` | Yes | 64-character hex string — generate with `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"` |
+| `ENCRYPTION_KEY` | Yes | 32-byte (64 hex chars) key for AES-256 — generate with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `FRONTEND_URL` | Yes | URL of the frontend (for CORS) |
+| `NODE_ENV` | Yes | `development` or `production` |
+| `PORT` | No | Backend port (default `3000`) |
+| `REDIS_PASSWORD` | No | Redis password if auth is enabled |
+| `DEFAULT_SMTP_HOST` | No | Fallback SMTP host (default `smtp.gmail.com`) |
+| `DEFAULT_IMAP_HOST` | No | Fallback IMAP host (default `imap.gmail.com`) |
+| `OPENAI_API_KEY` | No | Enables AI email categorization worker |
+| `LOG_LEVEL` | No | Winston log level: `error`, `warn`, `info`, `debug` (default `info`) |
+
+---
+
 ## 📁 Project Structure
 
 ```
