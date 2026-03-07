@@ -7,6 +7,7 @@ import type {
   Settings as ApiSettings,
   FilterCondition,
   FilterAction,
+  ImportEmailPayload,
 } from '@/api/client'
 
 // ============================================================================
@@ -91,6 +92,16 @@ export function useSendEmail() {
     onError: (error: Error) => {
       // eslint-disable-next-line no-console
       console.error('Send email failed:', error.message)
+    },
+  })
+}
+
+export function useImportEmails() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (emails: ImportEmailPayload[]) => apiClient.importEmails(emails),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['emails'] })
     },
   })
 }

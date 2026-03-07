@@ -379,6 +379,81 @@ router.delete(
   }
 );
 
+const importEmailItemSchema = z.object({
+  from: z.object({ name: z.string(), email: z.string() }),
+  to: z.array(z.string()),
+  cc: z.array(z.string()).optional(),
+  bcc: z.array(z.string()).optional(),
+  subject: z.string(),
+  body: z.string(),
+  snippet: z.string().optional(),
+  timestamp: z.number(),
+  read: z.boolean().default(false),
+  starred: z.boolean().default(false),
+  important: z.boolean().default(false),
+  folder: z.string().default('inbox'),
+  hasAttachments: z.boolean().default(false),
+  attachments: z.array(z.unknown()).optional(),
+  aiCategory: z.string().optional(),
+  aiConfidence: z.number().optional(),
+});
+
+const importEmailsSchema = z.object({
+  emails: z.array(importEmailItemSchema).min(1).max(1000),
+});
+
+/**
+ * POST /api/emails/import
+ * Bulk-import emails from a MailForge backup file.
+ * Silently skips duplicates (matching messageId).
+ */
+router.post(
+  '/import',
+  authenticateToken,
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const userId = req.userId!;
+
+      const parsed = importEmailsSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+        return;
+      }
+
+      const { emails } = parsed.data;
+
+      const result = await prisma.email.createMany({
+        data: emails.map((e) => ({
+          userId,
+          messageId: `import-${uuidv4()}`,
+          from: e.from as Prisma.InputJsonValue,
+          to: e.to,
+          cc: e.cc ?? [],
+          bcc: e.bcc ?? [],
+          subject: e.subject,
+          body: e.body,
+          snippet: e.snippet ?? e.body.substring(0, 200),
+          timestamp: new Date(e.timestamp),
+          read: e.read,
+          starred: e.starred,
+          important: e.important,
+          folder: e.folder,
+          hasAttachments: e.hasAttachments,
+          attachments: (e.attachments ?? []) as Prisma.InputJsonValue,
+          aiCategory: e.aiCategory,
+          aiConfidence: e.aiConfidence,
+        })),
+        skipDuplicates: true,
+      });
+
+      res.status(201).json({ imported: result.count });
+    } catch (error) {
+      logger.error('Import emails error:', error);
+      res.status(500).json({ error: 'Failed to import emails' });
+    }
+  }
+);
+
 /**
  * POST /api/emails/bulk
  * Perform bulk operations on emails

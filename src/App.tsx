@@ -31,6 +31,7 @@ import {
   useToggleFilter,
   useUpdateSettings,
   useUploadAttachments,
+  useImportEmails,
   adaptApiEmail,
   adaptApiLabel,
   adaptApiFilter,
@@ -86,6 +87,7 @@ function App() {
   const deleteFilterMutation = useDeleteFilter()
   const toggleFilterMutation = useToggleFilter()
   const updateSettingsMutation = useUpdateSettings()
+  const importEmailsMutation = useImportEmails()
 
   const filteredEmails = useMemo(() => {
     if (!emails) return []
@@ -257,10 +259,8 @@ function App() {
     queryClient.invalidateQueries({ queryKey: queryKeys.emails() })
   }
 
-  const handleImportEmails = (_importedEmails: Email[]) => {
-    // TODO: Implement email import via backend API when endpoint is available
-    queryClient.invalidateQueries({ queryKey: queryKeys.emails() })
-  }
+  const handleImportEmails = (importedEmails: Email[]): Promise<{ imported: number }> =>
+    importEmailsMutation.mutateAsync(importedEmails)
 
   const handleUpdateSmartLabel = (id: string, updates: Partial<SmartLabelConfig>) => {
     setSmartLabels((current) =>

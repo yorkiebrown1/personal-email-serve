@@ -45,6 +45,26 @@ export interface Email {
   updatedAt: string;
 }
 
+/** Shape of a single email entry in a MailForge backup/import file */
+export interface ImportEmailPayload {
+  from: { name: string; email: string };
+  to: string[];
+  cc?: string[];
+  bcc?: string[];
+  subject: string;
+  body: string;
+  snippet?: string;
+  timestamp: number;
+  read?: boolean;
+  starred?: boolean;
+  important?: boolean;
+  folder?: string;
+  hasAttachments?: boolean;
+  attachments?: unknown[];
+  aiCategory?: string;
+  aiConfidence?: number;
+}
+
 export interface Thread {
   threadId: string;
   subject: string;
@@ -502,6 +522,13 @@ class ApiClient {
     return this.request<Email | { status: 'queued'; jobId: string | number }>('/emails', {
       method: 'POST',
       body: JSON.stringify(data),
+    });
+  }
+
+  async importEmails(emails: ImportEmailPayload[]): Promise<{ imported: number }> {
+    return this.request<{ imported: number }>('/emails/import', {
+      method: 'POST',
+      body: JSON.stringify({ emails }),
     });
   }
 

@@ -18,7 +18,7 @@ import { toast } from 'sonner'
 interface ImportExportManagerProps {
   emails: Email[]
   labels: EmailLabel[]
-  onImportEmails: (emails: Email[]) => void
+  onImportEmails: (emails: Email[]) => Promise<{ imported: number }>
 }
 
 export function ImportExportManager({ 
@@ -65,7 +65,7 @@ export function ImportExportManager({
     setImporting(true)
 
     const reader = new FileReader()
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
         const content = e.target?.result as string
         const importData = JSON.parse(content)
@@ -74,14 +74,14 @@ export function ImportExportManager({
           throw new Error('Invalid backup file format')
         }
 
-        onImportEmails(importData.emails)
-        
+        const result = await onImportEmails(importData.emails)
+
         toast.success('Import successful', {
-          description: `Imported ${importData.emails.length} emails`
+          description: `Imported ${result.imported} email${result.imported === 1 ? '' : 's'}`,
         })
       } catch (error) {
         toast.error('Import failed', {
-          description: error instanceof Error ? error.message : 'Invalid file format'
+          description: error instanceof Error ? error.message : 'Invalid file format',
         })
       } finally {
         setImporting(false)
